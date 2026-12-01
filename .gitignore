@@ -22,14 +22,15 @@ id_ed25519*
 authorized_keys
 
 # ==========================================
-# 2. INFRASTRUCTURE & HOMELAB STATE
+# 2. PRIVATE INVENTORIES, IPAM & CONFIGS
 # ==========================================
-# Terraform / OpenTofu
-.terraform/
-*.tfstate
-*.tfstate.*
-*.tfvars
-!*.tfvars.example
+# Block real YAML/JSON configs & IP tables; allow sanitized *.example & GitHub Actions
+*.yml
+*.yaml
+!*.yml.example
+!*.yaml.example
+!.github/workflows/*.yml
+*ipam*
 
 # Ansible
 *.retry
@@ -59,14 +60,14 @@ redis-data/
 *.iso
 
 # ==========================================
-# 4. DOCUMENT EXPORTS & SCRATCH FILES
+# 4. SCRATCH FILES & EXPORTS
 # ==========================================
-*.pdf
-*.docx
-*.xlsx
 *.drawio.bkp
 *.tmp
 *.swp
+*.pdf
+*.docx
+*.xlsx
 
 # ==========================================
 # 5. OS & EDITOR JUNK
