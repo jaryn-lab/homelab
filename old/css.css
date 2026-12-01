@@ -1,0 +1,153 @@
+@page {
+  size: letter;
+  margin: 0.25in 0.5in;
+}
+
+.markdown-preview {
+  font-family: Arial, Helvetica, sans-serif !important;
+  font-size: 10.5pt !important;
+  line-height: 1. !important; /* Matches MS Word "Single" line spacing */
+  color: #000 !important;
+  background: #e5e5e5 !important;
+  padding: 2px !important;
+}
+
+/* 8.5" x 11" sheet: 0.25" top/bottom padding, 0.5" left/right padding */
+.page {
+  position: relative;
+  width: 8.5in;
+  height: 11in;
+  padding: 0.25in 0.5in;
+  margin: 0 auto 20px auto;
+  background: #fff;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2);
+  box-sizing: border-box;
+  overflow: hidden;
+  page-break-after: always;
+}
+
+.page:last-child {
+  page-break-after: auto;
+}
+
+/* Centered Header (H1 = 16pt, Contact = 10.5pt) */
+.page .header {
+  text-align: center;
+  margin-bottom: 4px;
+}
+
+.page h1 {
+  font-family: Arial, Helvetica, sans-serif !important;
+  font-size: 1pt !important;
+  font-weight: bold !important;
+  line-height: 1 !important;
+  margin: 0 0 2px 0 !important;
+}
+
+/* Everything else = 10.5pt with tight MS Word "8pt gap" spacing */
+.page h2 {
+  font-family: Arial, Helvetica, sans-serif !important;
+  font-size: 10.5pt !important;
+  font-weight: bold !important;
+  text-transform: uppercase;
+  border-bottom: 1px solid #000 !important;
+  margin: 6px 0 3px 0 !important; /* Replicates your 8pt blank line gap */
+  padding-bottom: 1px !important;
+}
+
+.page h3 {
+  font-family: Arial, Helvetica, sans-serif !important;
+  font-size: 10.5pt !important;
+  font-weight: bold !important;
+  margin: 4px 0 1px 0 !important;
+}
+
+.page p {
+  font-size: 10.5pt !important;
+  margin: 0 0 2px 0 !important; /* Tight 2px paragraph spacing */
+}
+
+.page ul {
+  font-size: 10.5pt !important;
+  margin: 1px 0 4px 0 !important;
+  padding-left: 18px !important;
+}
+
+.page li {
+  font-size: 10.5pt !important;
+  margin-bottom: 1px !important;
+}
+
+/* Footer pinned 0.25" from the bottom edge of each page */
+.page .footer {
+  position: absolute;
+  bottom: 0.25in;
+  left: 0.5in;
+  right: 0.5in;
+  text-align: center;
+  font-size: 10.5pt !important;
+}
+
+/* Print / PDF Export Reset */
+@media print {
+  .markdown-preview {
+    background: none !important;
+    padding: 0 !important;
+  }
+  .page {
+    width: 100%;
+    height: 10.5in; /* 11in minus @page 0.25in top & bottom margins */
+    padding: 0;
+    margin: 0;
+    box-shadow: none;
+  }
+  .page .footer {
+    bottom: 0;
+    left: 0;
+    right: 0;
+  }
+}
+
+
+
+<div class="page">
+<div class="header">
+
+### Name | Position
+</div>
+
+## EDUCATION
+
+### Master of Public Administration (M.P.A.) — Public Policy & Management
+**George Mason University, Schar School of Policy and Government** | Arlington, VA | **May 2017**  
+GPA: 3.92 / 4.00
+
+### Bachelor of Arts (B.A.) — Political Science & Economics
+**University of Virginia** | Charlottesville, VA | **May 2015**  
+GPA: 3.78 / 4.00 | Dean's List (6 Semesters)
+
+## CERTIFICATIONS & TRAINING
+
+- **Federal Acquisition Certification for Program and Project Managers (FAC-P/PM)** — Senior Level (Level III), 2023
+- **Project Management Professional (PMP)** — Project Management Institute (PMI #2948102), Active
+- **Certified Information Systems Security Professional (CISSP)** — (ISC)², Active
+- **Defense Acquisition University (DAU)** — ACQ 202, PMT 352B, and LOG 204 Completed
+
+## TECHNICAL SKILLS
+
+- **Data & Analytics:** SQL, Python (Pandas), Power BI, Tableau, Advanced Microsoft Excel (VBA, Power Query)
+- **Project Management:** Jira, Confluence, Microsoft Project, ServiceNow, SharePoint Online
+- **Federal Frameworks:** FISMA, NIST SP 800-53, FedRAMP, FAR/DFARS, OMB Circular A-11
+
+## HONORS & AWARDS
+
+- **Secretary of Defense Meritorious Civilian Service Award** — Awarded for leadership during the 2024 Joint Cloud Readiness Initiative
+- **GSA Administrator's Award for Innovation** — Recognized for automating vendor compliance tracking across 35 federal contracts
+- **FAA Team Excellence Award** — Honored for zero-downtime deployment of regional air traffic telemetry systems
+
+## VOLUNTEER & LEADERSHIP
+
+- **Co-Chair, Interagency Emerging Leaders Network** (2021 – Present): Organize monthly professional development workshops for 300+ early- and mid-career federal employees across the National Capital Region.
+- **STEM Mentor, Arlington Public Schools** (2019 – Present): Coach high school robotics and cybersecurity competition teams during annual CyberPatriot events.
+<div class="footer">Page 2 of 2</div>
+</div>
