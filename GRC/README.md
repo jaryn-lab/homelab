@@ -45,7 +45,7 @@ Specific configurations, conventions, and baselines defining *how* policies are 
 
 | Doc ID | Title | File | Status | Version | Owner | Last Reviewed |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| **STD-001** | Host, Container & IP Naming Conventions | [`03_Standards/STD-001_Naming_Conventions.md`](03_Standards/STD-001_Naming_Conventions.md) | `TBD` | 0.1.0 | Your Name | 2026-11-23 |
+| **STD-001** | Host, Container & IP Naming Conventions | [`03_Standards/STD-001_Naming_Conventions.md`](03_Standards/STD-001_Naming_Conventions.md) | `Draft` | 0.1.0 | Your Name | 2026-11-23 |
 | **STD-002** | Internal PKI & TLS Certificate Standard | [`03_Standards/STD-002_Internal_PKI.md`](03_Standards/STD-002_Internal_PKI.md) | `TBD` | 0.1.0 | Your Name | 2026-11-23 |
 | **STD-003** | Proxmox VM/LXC Hardening & Resource Tagging | [`03_Standards/STD-003_Proxmox_Hardening.md`](03_Standards/STD-003_Proxmox_Hardening.md) | `TBD` | 0.1.0 | Your Name | 2026-11-23 |
 | **STD-004** | Git Hygiene & Secret Sanitization Standard | [`03_Standards/STD-004_Git_Sanitization.md`](03_Standards/STD-004_Git_Sanitization.md) | `TBD` | 0.1.0 | Your Name | 2026-11-23 |

@@ -30,6 +30,8 @@ authorized_keys
 !*.yml.example
 !*.yaml.example
 !.github/workflows/*.yml
+*.ignore.*
+*.ignore
 *ipam*
 
 # Ansible

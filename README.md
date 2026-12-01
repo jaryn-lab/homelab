@@ -78,4 +78,4 @@ All remote and lateral administrative traffic traverses an encrypted overlay mes
 
 ---
 
-> *Disclaimer: All IP addresses, domain names, keys, and configuration files in this repository have been sanitized or parameterized for public reference.*
+> **Security & Sanitization Notice:** All IP addresses (`192.168.{vlan}.{host}`), internal domain names (`*.{lab}.internal`), host identifiers, and configuration templates in this repository are non-production placeholders provided strictly for architectural demonstration and educational reference. Production network addressing, identifiers, and cryptographic secrets are isolated from version control in accordance with Zero Trust OPSEC standards.

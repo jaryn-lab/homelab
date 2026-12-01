@@ -10,7 +10,7 @@ last_reviewed: 2026-12-01
 tags: [runbook, proxmox, hardening, node-1, node-2]
 ---
 
-# RUN-002: Proxmox VE Bare-Metal Baseline
+# RUN-001: Proxmox VE Bare-Metal Baseline
 
 > **Target:** Bare-Metal Hypervisor Nodes (`Node 1`, `Node 2`) | **Related WS:** `WS-001`
 
