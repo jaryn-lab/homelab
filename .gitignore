@@ -1,0 +1,85 @@
+# ==========================================
+# 1. SECRETS & CREDENTIALS (CRITICAL)
+# ==========================================
+# Environment variables & API keys
+.env
+.env.*
+!.env.example
+*.secret
+*secrets*
+
+# SSH keys, SSL certificates & WireGuard configs
+*.pem
+*.key
+*.crt
+*.csr
+*.p12
+*.pfx
+*.ovpn
+wg*.conf
+id_rsa*
+id_ed25519*
+authorized_keys
+
+# ==========================================
+# 2. INFRASTRUCTURE & HOMELAB STATE
+# ==========================================
+# Terraform / OpenTofu
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfvars
+!*.tfvars.example
+
+# Ansible
+*.retry
+vault_pass.txt
+
+# Docker & Local App Data (bind mounts)
+data/
+db_data/
+postgres-data/
+mysql-data/
+redis-data/
+
+# ==========================================
+# 3. BACKUPS, LOGS & ARCHIVES
+# ==========================================
+*.bak
+*.backup
+*.dump
+*.sql
+*.sqlite
+*.db
+*.log
+*.tar
+*.tar.gz
+*.tgz
+*.zip
+*.iso
+
+# ==========================================
+# 4. DOCUMENT EXPORTS & SCRATCH FILES
+# ==========================================
+*.pdf
+*.docx
+*.xlsx
+*.drawio.bkp
+*.tmp
+*.swp
+
+# ==========================================
+# 5. OS & EDITOR JUNK
+# ==========================================
+# Windows
+Thumbs.db
+Desktop.ini
+
+# macOS
+.DS_Store
+.AppleDouble
+
+# Editors (VS Code, JetBrains, Obsidian)
+.vscode/
+.idea/
+.obsidian/workspace.json
