@@ -2,17 +2,40 @@
 doc_id: STD-001
 title: "Host, Container, VLAN & IP Addressing Standard"
 category: standard
-status: Draft
-version: 0.1.0
+status: Approved
+version: 1.1.1
 created: 2026-11-30
-last_reviewed: 2026-11-30
+last_reviewed: 2026-12-02
 tags: [standard, naming, networking, proxmox, ztna]
 ---
 
 # STD-001: Host, Container, VLAN & IP Addressing Standard
 
 > **Scope:** All Physical Nodes, VMs, LXCs, VLANs, and Internal DNS Records | **Domain:** `*.{lab}.internal`
-> **OPSEC & Placeholder Notice:** The IP subnets (`192.168.{vlan}.{host}`) and domain examples (`*.{lab}.internal`) documented below are sanitized reference models intended to illustrate segmentation logic. Actual production deployments utilize an isolated, non-default `10.0.0.0/8` multi-site addressing scheme maintained strictly offline.
+> **OPSEC & Placeholder Notice:** The IP subnets (`192.168.{vlan}.{host}`), domain examples (`*.{lab}.internal`), and illustrative host placements documented below are sanitized reference models intended to illustrate segmentation logic. Actual production deployments utilize an isolated, non-default multi-site addressing scheme maintained strictly offline.
+
+**Purpose:** The purpose of this document is to outline standard naming conventions for devices contained in this homelab.
+
+**Definitions:**
+* **Architectural Plane Separation:** In alignment with *NIST SP 800-207 (Zero Trust Architecture)*, all infrastructure functions are segmented across three canonical planes:
+  * **Management Plane:** Out-of-band infrastructure administration. Used strictly by administrators and automation tools to configure, patch, and monitor underlying hardware and OS layers—isolated from both user data and control-plane policy decisions. (e.g., host SSH, ansible controller, router admin interface)
+  <br>
+  * **Control Plane:** Policy decision, authentication, and orchestration. Contains the Policy Engine (PE) and Policy Administrator (PA) that decide who and what is allowed to communicate before any session is established. (e.g., firewall rules, VLAN, network routing, certificates)
+  <br>
+  * **Data Plane:** Actual application traffic and payload delivery. Carries user requests and data between authenticated subjects and enterprise resources only after the Control Plane authorizes the session. (e.g., end user interaction, database, storage)
+<br>
+* **Infrastructure Functions:**
+  * **`NET`** - Network - Everything that routes, filters, or exposes traffic. 
+  *GRC focus: Boundary protection and segmentation*
+  * **`SEC`** - Security - Services dedicated to authentication, secrets, and threat detection. 
+  *GRC focus: Access control, least privilege, and incident detection*
+  * **`OPS`** - Operations - Underlying management, automation, and observability tools that keep the lab running.
+  *GRC focus: Configuration management, patching, and audit logging*
+  * **`STO`** - Storage - Persistent state or backups
+  *GRC focus: Data classification, encryption at rest, and disaster recovery*
+  * **`APP`** - Application - End-user 'production' services you actually consume. *GRC focus: Application security and business impact*
+
+> **Logical vs. Physical Consolidation:** While physical bare-metal nodes serve as shared **Compute Substrate** hosting guests across multiple planes, strict plane isolation is enforced via 802.1Q VLAN tagging, virtual NIC segmentation, and default-deny inter-VLAN firewall policies on the gateway.
 
 
 ---
@@ -36,56 +59,59 @@ All internal networks use private `192.168.X.Y/24` subnets where the **second oc
 
 All hostnames follow lowercase `kebab-case` using the pattern: **`{role}-{function}-{nn}`**
 
-* **Bare-Metal Nodes (`pve-` or `srv-`):**
-  * `pve-node-01` — Node-01-Hardware (Proxmox Control & Edge)
-  * `pve-node-02` — Node-02-Hardware (Proxmox Compute, SIEM & PBS)
-  * `srv-ai-03` — Node-03-Hardware (Bare-metal Ubuntu Server AI Compute)
-  * `srv-lab-04` — Custom Build "Zeus" (Expansion / NAS Sandbox)
-  * `sec-kali-05` — Node-05-Hardware (Kali Linux Offensive Testing)
-* **Proxmox Guests (`lxc-` or `vm-`):**
-  * `lxc-edge-01` — Primary Tailscale + Pi-hole + NPM
-  * `lxc-ops-01` — Ansible + Vaultwarden + Monitoring
-  * `vm-siem-01` — Wazuh SIEM Server
-  * `vm-apps-01` — Docker Host / Heavy User Workloads
-  * `lxc-bkp-01` — Rclone Off-Site Backup Engine
+* **Bare-Metal Nodes (`pve-` or `srv-`) & Guests (`lxc-` or `vm-`):**
+  * `pve-node-01` — Node-01-Hardware 
+    * `lxc-app-01` — Service(s)
+    * `lxc-sec-01` — Service(s)
+  * `pve-node-02` — Node-02-Hardware 
+    * `vm-sto-01` — Service(s)
+    * `vm-app-01` — Service(s)
+    * `lxc-net-01` — Service(s)
+  * `srv-ai-03` — Node-03-Hardware 
+  * `srv-lab-04` — Custom Build "Zeus" 
+  * `sec-kali-05` — Node-05-Hardware   
 
 ---
 
-## 3. Proxmox VM / LXC ID Numbering Standard
+## 3. Proxmox VM / LXC ID & Static IP Address Numbering Standard
 
-Guest IDs use a **3-digit schema (`NXX`)** where the **first digit (`N`) matches the physical Proxmox Node** and the remaining digits (`XX`) represent the functional tier:
+Proxmox guest IDs use a 3-digit schema (`NXX`) where the first digit (`N`) matches the physical Proxmox Node and the remaining digits (`XX`) represent the functional tier.  Static IP addresses use a private IP schema (`192.168.{vlan}.Y`) where the `Y` will also represent the functional tier.
 
-| ID Range | Node / Tier | Examples |
-| :--- | :--- | :--- |
-| **`100–109`** | **Node 1 — Edge & Networking** | `100` (`lxc-edge-01`: Tailscale, Pi-hole, NPM) |
-| **`110–119`** | **Node 1 — Core Ops & Secrets** | `110` (`lxc-ops-01`: Vaultwarden, Ansible, Uptime Kuma) |
-| **`200–209`** | **Node 2 — Security & Telemetry** | `200` (`vm-siem-01`: Wazuh SIEM) |
-| **`210–219`** | **Node 2 — User Applications** | `210` (`vm-apps-01`: Heavy Apps / Docker workloads) |
-| **`220–229`** | **Node 2 — Backup & Failover** | `220` (`lxc-bkp-01`: Rclone), `221` (`lxc-edge-02`: Standby Edge) |
-| **`900–999`** | **Any Node — Ephemeral Sandboxes** | `901` (`lxc-test-01`), `902` (`vm-test-01`) *(Safe to destroy anytime)* |
+Predictable block assignments so you can identify the location and role:
+
+| ID Range | Plane / Function | VM/LXC & IP Example |
+| :---: | :---: | :---: |
+| 0 - 19 | Management Plane | Node 1 IP: `192.168.{vlan}.10` |
+| 20 - 29 | Network Function | LXC on Node 2: `220`, `192.168.{vlan}.20` |
+| 30 - 39 | Security Function | LXC on Node 1: `130`, `192.168.{vlan}.30` |
+| 40 - 49 | Operations Function | `N42`, `192.168.{vlan}.42` |
+| 50 - 59 | Storage Function | VM on Node 2: `250`, `192.168.{vlan}.50` |
+| 60 - 69 | Application Function | LXC on Node 1: `160`, `192.168.{vlan}.60` |
+| 90 - 99 | Lab / Test Environments | `N95`, `192.168.{vlan}.95` |
+
+### Proxmox ID & IP Address Allocations:
+> The following table is for demonstration purposes only.
+
+| Node / Tier | ID | IP Address | Description |
+| :---: | :---: | :---: | :--- |
+| **Router** | | `192.168.{vlan}.1` | Default Gateway |
+| **Node 1** | | `192.168.{vlan}.10` | |
+| `lxc-app-01` | `160` | `192.168.{vlan}.60` | Immich |
+| `lxc-sec-01` | `130` | `192.168.{vlan}.30` | Loki |
+| **Node 2** | | `192.168.{vlan}.11` | |
+| `vm-sto-01` | `250` | `192.168.{vlan}.50` | PBS |
+| `vm-app-01` | `261` | `192.168.{vlan}.61` | Nextcloud |
+| `lxc-net-01` | `220` | `192.168.{vlan}.20` | Pi-Hole |
+| `lxc-test-01` | `N95` | `192.168.{vlan}.95` | **Any Node — Ephemeral Sandboxes *(Safe to destroy anytime)*** |
+| | | **`.100 - .250`** | DHCP Pool |
 
 ---
 
-## 4. Static IP Allocation Table (Last Octet `.Y`)
-
-Within every VLAN (`10.{VLAN}.{Y}`), the **last octet (`.Y`)** follows a predictable block assignment so you can identify a device's role just by looking at its IP:
-
-| Last Octet (`.Y`) | Allocation Block | Examples |
-| :--- | :--- | :--- |
-| **`.1`** | Default Gateway | `192.168.0.1` (Perimeter-Gateway Management Interface) |
-| **`.10 – .19`** | Bare-Metal Hosts | `.11` (`pve-node-01`), `.12` (`pve-node-02`), `.13` (`srv-ai-03`) |
-| **`.20 – .29`** | Core Networking & DNS | `.20` (`lxc-edge-01` Pi-hole/NPM), `.21` (`lxc-edge-02` Standby) |
-| **`.30 – .49`** | Core Ops & Security | `.30` (`lxc-ops-01`), `.31` (`vm-siem-01`), `.32` (`lxc-bkp-01`) |
-| **`.50 – .99`** | Application Workloads | `.50` (`vm-apps-01`), `.51` (Local LLM API endpoint) |
-| **`.100 – .250`** | DHCP Pool | Dynamic leases for trusted/IoT client devices |
-
----
-
-## 5. Internal DNS & Reverse Proxy Convention
+## 4. Internal DNS & Reverse Proxy Convention
 
 All web interfaces are accessed exclusively over HTTPS via Nginx Proxy Manager using wildcard internal DNS (`*.{lab}.internal` — never raw `IP:PORT` bookmarks):
 
 * **Hypervisors:** `pve01.{lab}.internal`, `pve02.{lab}.internal`, `pbs.{lab}.internal`
-* **Core Infra:** `dns.{lab}.internal` (Pi-hole), `proxy.{lab}.internal` (NPM), `vault.{lab}.internal` (Vaultwarden)
-* **Security & Ops:** `siem.{lab}.internal` (Wazuh), `status.{lab}.internal` (Uptime Kuma), `dash.{lab}.internal` (Homepage)
+* **Network:** `dns.{lab}.internal` (Pi-hole), `proxy.{lab}.internal` (NPM), `vault.{lab}.internal` (Vaultwarden)
+* **Security & Operations:** `siem.{lab}.internal` (Wazuh), `status.{lab}.internal` (Uptime Kuma), `dash.{lab}.internal` (Homepage)
 * **AI Compute:** `ai.{lab}.internal` (Open WebUI / Local LLM)
