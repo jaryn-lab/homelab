@@ -34,6 +34,7 @@ authorized_keys
 *.ignore
 *ipam*
 .crossnote/*
+/old/
 
 # Ansible
 *.retry
