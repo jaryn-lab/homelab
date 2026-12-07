@@ -19,7 +19,7 @@ rpo: "24h"
 
 ## 1. Service Profile & Blast Radius
 
-* **Purpose:** Perform initial Proxmox VE bare-metal installatin, BIOS/hardware validation, and host security hardening to establish a repeatable hypervisor baseline before deploying microservices.
+* **Purpose:** Perform initial Proxmox VE bare-metal installation, BIOS/hardware validation, and host security hardening to establish a repeatable hypervisor baseline before deploying microservices.
 * **Runtime & Network Specs:**
   * **Host Baseline:** Built on Node 1 - `pve-node-01`
   * **Sanitized IP / VLAN:** `192.168.{vlan}.Y` (VLAN `{id}` — `{Zone Name}`)
@@ -261,7 +261,7 @@ timedatectl set-timezone {TIMEZONE}
 **On web console, open shell terminal:** Proxmox ships without `sudo` and defaults to `root`.
 ```bash
 #Create a dedicated admin account:**
-apt install sudo -y             # Insall sudo package 
+apt install sudo -y             # Install sudo package 
 adduser {admin-user}            # Create non-root user (set strong password)
 usermod -aG sudo {admin-user}   # Grant Sudo privileges to new user
 
