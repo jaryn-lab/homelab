@@ -22,7 +22,7 @@ Core charters, roadmaps, and risk baselines located in the root `GRC/` directory
 | Doc ID | Title | File | Status | Version | Owner | Last Reviewed |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
 | **GRC-000** | Master Document Registry | [`README.md`](README.md) | `Approved` | 1.1.0 | Your Name | 2026-11-30 |
-| **GRC-001** | Roadmap & Delivery Backlog | [`00_Roadmap_and_Backlog.md`](00_Roadmap_and_Backlog.md) | `Approved` | 1.0.0 | Your Name | 2026-11-30 |
+| **GRC-001** | Roadmap & Delivery Backlog | [`00_Roadmap_and_Backlog.md`](00_Roadmap_and_Backlog.md) | `Approved` | 1.0.0 | Your Name | 2026-12-10|
 
 ---
 
@@ -45,7 +45,7 @@ Specific configurations, conventions, and baselines defining *how* policies are 
 
 | Doc ID | Title | File | Status | Version | Owner | Last Reviewed |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| **STD-001** | Host, Container & IP Naming Conventions | [`STD_001_Naming_Conventions.md`](03_Standards/STD_001_Naming_Conventions.md) | `Approved` | 1.1.1 | Your Name | 2026-12-02 |
+| **STD-001** | Host, Container & IP Naming Conventions | [`STD-001_Naming_Conventions.md`](03_Standards/STD-001_Naming_Conventions.md) | `Approved` | 1.1.1 | Your Name | 2026-12-02 |
 | **STD-002** | Internal PKI & TLS Certificate Standard | [`03_Standards/STD-002_Internal_PKI.md`](03_Standards/STD-002_Internal_PKI.md) | `TBD` | 0.1.0 | Your Name | 2026-11-23 |
 | **STD-003** | Proxmox VM/LXC Hardening & Resource Tagging | [`03_Standards/STD-003_Proxmox_Hardening.md`](03_Standards/STD-003_Proxmox_Hardening.md) | `TBD` | 0.1.0 | Your Name | 2026-11-23 |
 | **STD-004** | Git Hygiene & Secret Sanitization Standard | [`03_Standards/STD-004_Git_Sanitization.md`](03_Standards/STD-004_Git_Sanitization.md) | `TBD` | 0.1.0 | Your Name | 2026-11-23 |
@@ -58,7 +58,7 @@ Step-by-step procedures for maintenance, recovery, and incident handling (`04_Op
 
 | Doc ID | Title | File | Status | Version | Owner | Last Reviewed |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| **RUN-001** | Proxmox VE Bare-Metal Baseline | [`RUN-001_Proxmox_VE.md`](04_Operations/Baseline/RUN_001_Proxmox_VE.md) | `Draft` | 0.1.0 | Your Name | 2026-12-01 |
+| **RUN-001** | Proxmox VE Bare-Metal Baseline | [`RUN-001_Proxmox_VE.md`](04_Operations/Baseline/RUN-001_Proxmox_VE.md) | `Approved` | 1.1.0 | Your Name | 2026-12-10 |
 | **RUN-002** | Primary-to-Standby Edge Failover Procedure | [`04_Operations/RUN-002_Edge_Failover.md`](04_Operations/RUN-002_Edge_Failover.md) | `TBD` | 0.1.0 | Your Name | 2026-11-23 |
 | **RUN-003** | Internal Root/Intermediate CA Rotation | [`04_Operations/RUN-003_PKI_Rotation.md`](04_Operations/RUN-003_PKI_Rotation.md) | `TBD` | 0.1.0 | Your Name | 2026-11-23 |
 
@@ -83,7 +83,7 @@ Lightweight logs capturing *why* major technical choices were made (`05_Change_M
 
 | Doc ID | Title | File | Status | Version | Owner | Last Reviewed |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| **ADR-001** | Foundational Hardware Acquisition & Segmented Plane Architecture | [`ADR_001_Foundation_Acquisition.md`](05_Change_Management/ADR_001_Foundation_Acquisition.md) | `Approved` | 1.0.0 | Your Name | 2026-11-23 |
+| **ADR-001** | Foundational Hardware Acquisition & Segmented Plane Architecture | [`ADR-001_Foundation_Acquisition.md`](05_Change_Management/ADR-001_Foundation_Acquisition.md) | `Approved` | 1.0.0 | Your Name | 2026-11-23 |
 | **ADR-002** | Physical Separation of Control Plane (Node 1) and SIEM/Data (Node 2) | [`05_Change_Management/ADR-002_Plane_Separation.md`](05_Change_Management/ADR-002_Plane_Separation.md) | `TBD` | 1.0.0 | Your Name | 2026-11-23 |
 | **ADR-003** | Private PKI (`*.{lab}.internal`) with Nginx Proxy Manager | [`05_Change_Management/ADR-003_Internal_PKI_NPM.md`](05_Change_Management/ADR-003_Internal_PKI_NPM.md) | `TBD` | 1.0.0 | Your Name | 2026-11-23 |
 

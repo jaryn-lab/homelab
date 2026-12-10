@@ -5,7 +5,7 @@ category: governance
 status: Approved
 version: 1.0.0
 created: 2026-11-23
-last_reviewed: 2026-11-30
+last_reviewed: 2026-12-10
 tags: [grc, roadmap, backlog, workstreams]
 ---
 
@@ -23,15 +23,6 @@ This homelab uses an iterative **Now / Next / Later** delivery model rather than
 
 *Work currently in progress across governance and foundational infrastructure.*
 
-- [ ] **Repo & GRC Baseline**
-  - **Why it matters:** Finalize root `README.md`, Master Document Registry (`GRC-000`), and sanitized directory scaffolding.
-  - **Related ADR/WS:** [ADR_001](05_Change_Management/ADR_001_Foundation_Acquisition.md)
-  - **Priority:** Now
-  - **Date Added:** 2026-11-23
-  - **Date Started:** 2026-11-23
-  - **Date Completed:** 
-  - **Notes / Dependencies:** Get started. Layout will evolve iteratively.
-
 - [ ] **Node 1 Hypervisor Base**
   - **Why it matters:** Complete hardware prep, BIOS tuning, and Proxmox VE installation on the **Node-01-Hardware**.
   - **Related ADR/WS:** [WS_001](../Implementation/WS_001_Proxmox_Baseline.md)
@@ -40,21 +31,22 @@ This homelab uses an iterative **Now / Next / Later** delivery model rather than
   - **Date Started:** 2026-11-23
   - **Date Completed:** 
   - **Notes / Dependencies:** 
+<br>
+
+- [ ] **Primary Edge Plane**
+  - **Why it matters:** Establish the Zero Trust network and DNS baseline for the entire homelab.
+  - **Related ADR/WS:** [[WS-002]],[[WS--003]],[[WS-004]]
+  - **Priority:** Now
+  - **Date Added:** 2026-11-23
+  - **Date Started:** 2026-12-10
+  - **Date Completed:** 
+  - **Notes / Dependencies:** Generate runbook templates for edge services to include Tailscale subnet/exit node, Pi-hole DNS, Nginx Proxy Manager, and internal PKI.
 
 ---
 
 ### 🟡 Up Next (Queued Workstreams)
 
 *Validated priorities ready to pull once active items stabilize.*
-
-- [ ] **Primary Edge Plane (`LXC 100`)**
-  - **Why it matters:** Establish the Zero Trust network and DNS baseline for the entire homelab.
-  - **Related ADR/WS:** TBD
-  - **Priority:** Next
-  - **Date Added:** 2026-11-23
-  - **Date Started:** 
-  - **Date Completed:** 
-  - **Notes / Dependencies:** Deploy Tailscale subnet/exit node, Pi-hole DNS, Nginx Proxy Manager, and internal PKI.
 
 - [ ] **Core Operations (`LXC 101`)**
   - **Why it matters:** Stand up critical control-plane services for credentials, automation, and identity.
@@ -70,6 +62,15 @@ This homelab uses an iterative **Now / Next / Later** delivery model rather than
 ### 🔵 Later (Backlog & Future Capabilities)
 
 *Planned expansions to be scoped and pulled incrementally.*
+
+- [ ] **TEMPLATE**
+  - **Why it matters:** Why?
+  - **Related ADR/WS:** TBD
+  - **Priority:** Later
+  - **Date Added:** 2026-11-23
+  - **Date Started:** 
+  - **Date Completed:** 
+  - **Notes / Dependencies:** 
 
 - [ ] **Node 2 Compute & Security Plane**
   - **Why it matters:** Dedicated compute for security telemetry and heavy storage applications.
@@ -107,8 +108,19 @@ This homelab uses an iterative **Now / Next / Later** delivery model rather than
   - **Date Completed:** 
   - **Notes / Dependencies:** Identify models, deterministic guardrails, and workflow automations on Node-03-Hardware.
 
+
+- [ ] **Baseline Automation Script**
+  - **Why it matters:** Automate / Standardize how baseline images are taken and stored. The script can quickly run typical baseline readings and output to a file.
+  - **Related ADR/WS:** TBD
+  - **Priority:** Later
+  - **Date Added:** 2026-12-10
+  - **Date Started:** 
+  - **Date Completed:** 
+  - **Notes / Dependencies:** have a basic script ready as a .ignore. 
 ---
 
 ## ✅ Completed Workstreams
 
 * [x] **2026-11-23:** Defined Zero Trust architectural topology and control plane separation (`GRC-000`, `GRC-001`). *(Example)*
+
+* [x] **2026-12-10:** Finalize root `README.md`, Master Document Registry (`GRC-000`, `GRC-001`, `ADR-001`), and sanitized directory scaffolding.
