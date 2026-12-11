@@ -42,16 +42,16 @@ tags: [standard, naming, networking, proxmox, ztna]
 
 ## 1. VLAN & Subnet Segmentation (Perimeter-Gateway)
 
-All internal networks use private `192.168.X.Y/24` subnets where the **second octet (`X`) matches the VLAN ID**.
+All internal networks use private `192.168.X.Y/24` subnets where the **third octet (`X`) matches the VLAN ID**.
 
 | VLAN ID | Name | Subnet Pattern | Trust Level | Purpose & Devices |
 | :--- | :--- | :--- | :--- | :--- |
-| **VLAN 10** | `MGMT` | `192.168.10.Y/24` | **Highest (Restricted)** | Hypervisor Web UIs (`:8006`), SSH management, router admin, and Ansible controller. |
-| **VLAN 20** | `INFRA` | `192.168.20.Y/24` | **High (Core Services)** | Tailscale subnet router, Pi-hole DNS, Nginx Proxy Manager, Vaultwarden, Wazuh SIEM, PBS. |
-| **VLAN 30** | `APPS` | `192.168.30.Y/24` | **Medium (Workloads)** | Self-hosted user applications (Nextcloud, Immich, Local LLM / AI compute services). |
-| **VLAN 40** | `TRUSTED` | `192.168.40.Y/24` | **Medium (Endpoints)** | Personal workstation, laptop, and mobile devices. |
-| **VLAN 50** | `LAB_SEC` | `192.168.50.Y/24` | **Isolated (Untrusted)** | Kali Linux offensive testing box (Node 5) and vulnerable target sandboxes. *(Zero access to VLANs 10–40).* |
-| **VLAN 99** | `IOT_GUEST` | `192.168.99.Y/24` | **Untrusted (WAN-Only)** | Smart home devices, TVs, and guest Wi-Fi. *(Strict client isolation).* |
+| **VLAN 1** | `MGMT` | `192.168.1.Y/24` | **Highest (Restricted)** | Hypervisor Web UIs (`:8006`), SSH management, router admin, and Ansible controller. |
+| **VLAN 2** | `INFRA` | `192.168.2.Y/24` | **High (Core Services)** | Network Edge Services, Security, & Storage. |
+| **VLAN 3** | `APPS` | `192.168.3.Y/24` | **Medium (Workloads)** | Self-hosted user applications (Streaming, Local LLM / AI compute services). |
+| **VLAN 4** | `TRUSTED` | `192.168.4.Y/24` | **Medium (Endpoints)** | Personal workstation, laptop, and mobile devices. |
+| **VLAN 5** | `LAB_SEC` | `192.168.5.Y/24` | **Isolated (Untrusted)** | Kali Linux offensive testing box (Node 5) and vulnerable target sandboxes. *(Zero access to other VLANs).* |
+| **VLAN 6** | `IOT_GUEST` | `192.168.6.Y/24` | **Untrusted (WAN-Only)** | Smart home devices, TVs, and guest Wi-Fi. *(Strict client isolation).* |
 
 ---
 
@@ -68,7 +68,7 @@ All hostnames follow lowercase `kebab-case` using the pattern: **`{role}-{functi
     * `vm-app-01` — Service(s)
     * `lxc-net-01` — Service(s)
   * `srv-ai-03` — Node-03-Hardware 
-  * `srv-lab-04` — Custom Build "Zeus" 
+  * `srv-lab-04` — Node-04-Hardware 
   * `sec-kali-05` — Node-05-Hardware   
 
 ---
@@ -94,16 +94,16 @@ Predictable block assignments so you can identify the location and role:
 
 | Node / Tier | ID | IP Address | Description |
 | :---: | :---: | :---: | :--- |
-| **Router** | | `192.168.{vlan}.1` | Default Gateway |
-| **Node 1** | | `192.168.{vlan}.10` | |
-| `lxc-app-01` | `160` | `192.168.{vlan}.60` | Immich |
-| `lxc-sec-01` | `130` | `192.168.{vlan}.30` | Loki |
-| **Node 2** | | `192.168.{vlan}.11` | |
-| `vm-sto-01` | `250` | `192.168.{vlan}.50` | PBS |
-| `vm-app-01` | `261` | `192.168.{vlan}.61` | Nextcloud |
-| `lxc-net-01` | `220` | `192.168.{vlan}.20` | Pi-Hole |
-| `lxc-test-01` | `N95` | `192.168.{vlan}.95` | **Any Node — Ephemeral Sandboxes *(Safe to destroy anytime)*** |
-| | | **`.100 - .250`** | DHCP Pool |
+| **Router** | | `192.168.{vlan}.254` | Default Gateway |
+| **Node 1** | | `192.168.{vlan}.110` | |
+| `lxc-app-01` | `160` | `192.168.{vlan}.160` | Streaming App |
+| `lxc-sec-01` | `130` | `192.168.{vlan}.130` | Security Tool |
+| **Node 2** | | `192.168.{vlan}.111` | |
+| `vm-sto-01` | `250` | `192.168.{vlan}.150` | Storage Box |
+| `vm-app-01` | `261` | `192.168.{vlan}.161` | Service App |
+| `lxc-net-01` | `220` | `192.168.{vlan}.120` | Edge Service |
+| `lxc-test-01` | `N95` | `192.168.{vlan}.195` | **Any Node — Ephemeral Sandboxes *(Safe to destroy anytime)*** |
+| | | **`.1 - .100`** | DHCP Pool |
 
 ---
 
