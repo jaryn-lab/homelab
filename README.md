@@ -22,8 +22,7 @@
 
 ## 🏗️ High-Level Architecture
 
-All remote and lateral administrative traffic traverses an encrypted overlay mesh governed by strict ACLs, resolved via Pi-hole, and terminated with internal PKI TLS (`*.{lab}.internal`) at Nginx Proxy Manager.
-
+All remote and lateral administrative traffic traverses an encrypted overlay mesh governed by strict ACLs, resolved via Pi-hole, and terminated with internal PKI TLS (`*.{lab}.internal`) at Nginx Proxy Manager. ***Note:** Network Diagram is for illustrative reference only*
 
 *(Architecture diagram redacted from history - see latest commit)*
 
@@ -56,7 +55,6 @@ All remote and lateral administrative traffic traverses an encrypted overlay mes
 * **[`GRC/`](GRC/)** — Governance, Risk, and Compliance documentation
   * [`README.md`](GRC/README.md) — Master Document Registry
   * [`00_Roadmap_and_Backlog.md`](GRC/00_Roadmap_and_Backlog.md) — Phased delivery roadmap & backlog
-  * [`01_Vision_and_Mission.md`](GRC/01_Vision_and_Mission.md) — Architectural philosophy & threat model
   * [`02_Policies/`](GRC/02_Policies/) — Access control, ZTNA, and backup policies
   * [`03_Standards/`](GRC/03_Standards/) — Naming conventions, PKI, and tagging standards
   * [`04_Operations/`](GRC/04_Operations/) — Disaster recovery & service runbooks
