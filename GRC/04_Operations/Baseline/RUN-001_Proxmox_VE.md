@@ -86,6 +86,7 @@ Confirm Pre-install BIOS / UEFI Checklist
 * Check the IP configuration and hostname.
 * Check the timezone.
 * Check your Firewall settings: `disable` for now.
+* Enable via `CLI` unattended security updates (`unattended-upgrades`) for Debian security patches
 
 #### via CLI (Console or SSH): See Section 8
 
@@ -158,6 +159,8 @@ sudo sshd -T | grep -E "permitrootlogin|passwordauthentication"
   # Expected: both set to "prohibit-password | no"
 sudo ss -tulpn                                         
   # Audit listening ports (sshd :22, pveproxy :8006)
+sudo systemctl is-active unattended-upgrades ssh
+  # Expected: active
 pveversion                                              
   # Record exact Proxmox VE kernel & version in WS-001
 ```
@@ -237,6 +240,7 @@ ssh -i ~/.ssh/id_ed25519_{id} {admin-user}@192.168.{vlan}.Y
 * Check the IP configuration and hostname.
 * Check the timezone.
 * Check your Firewall settings.
+* Enable via `CLI` unattended security updates (`unattended-upgrades`) for Debian security patches
 
 #### via CLI (Console or SSH):
 ```bash
@@ -252,6 +256,8 @@ echo "deb http://proxmox.com $(. /etc/os-release && echo $VERSION_CODENAME) pve-
 
 
 # 4. Update package lists, upgrade system, and set timezone
+apt install -y unattended-upgrades
+DEBIAN_FRONTEND=noninteractive dpkg-reconfigure -plow unattended-upgrades
 apt update && apt full-upgrade -y
 timedatectl set-timezone {TIMEZONE}
 ```
@@ -380,6 +386,8 @@ sudo sshd -T | grep -E "permitrootlogin|passwordauthentication"
   # Expected: both set to "prohibit-password | no"
 sudo ss -tulpn                                         
   # Audit listening ports (sshd :22, pveproxy :8006)
+sudo systemctl is-active unattended-upgrades ssh
+  # Expected: active
 pveversion                                              
   # Record exact Proxmox VE kernel & version in WS-001
 ```
