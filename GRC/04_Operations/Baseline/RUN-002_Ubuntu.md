@@ -6,7 +6,7 @@ status: Active
 version: 1.0.0
 created: 2026-12-01
 last_reviewed: 2026-12-03
-tags: [runbook, ubuntu, hardening, node-1, node-2]
+tags: [runbook, proxmox, hardening, node-1, node-2]
 criticality: Tier-1 # Tier-1 (Critical) | Tier-2 (High) | Tier-3 (Low)
 rto: "30m"
 rpo: "24h"
@@ -42,7 +42,7 @@ metal nodes before deploying microservices.
 * **Access & Ingress Control:**
   * **Tailscale ACL Tag:** `tag:{service-tag}` *(Accessible only by `tag:admin` / `tag:homelab-client`)*
   * **Exposure Boundary:** Internal Tailscale mesh / LAN only; **zero WAN ports exposed** on Perimeter-Gateway.
-  * **Host Firewall:** Restricted to required ports (`:22/tcp`) from authorized VLANs only.
+  * **Host Firewall:** Restricted to required ports (`:443/tcp` & `:22/tcp`) from authorized VLANs only.
 * **Identity & Secrets Management:**
   * **Authentication:** *[e.g., Local Admin + TOTP MFA / OIDC / SSH Key-only] **(TBD)***
   * **Secrets Location: TBD** Vaultwarden > `Homelab / {Plane} / {Service Name}` *(Zero secrets committed to Git)*
@@ -304,7 +304,7 @@ ssh -i ~/.ssh/id_ed25519_{id} {admin-user}@192.168.{vlan}.Y
 
 ---
 
-## 8. Detailed Step-By-Step: Ubuntu Installation
+## 8. Detailed Step-By-Step: Proxmox Installation
 
 ### 8.1 Health Verification 
 

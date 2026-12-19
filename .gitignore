@@ -25,10 +25,6 @@ authorized_keys
 # 2. PRIVATE INVENTORIES, IPAM & CONFIGS
 # ==========================================
 # Block real YAML/JSON configs & IP tables; allow sanitized *.example & GitHub Actions
-*.yml
-*.yaml
-!*.yml.example
-!*.yaml.example
 !.github/workflows/*.yml
 *.ignore.*
 *.ignore
@@ -88,3 +84,5 @@ Desktop.ini
 .vscode/
 .idea/
 .obsidian/workspace.json
+.venv/
+*.code-workspace
