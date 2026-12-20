@@ -86,3 +86,4 @@ Desktop.ini
 .obsidian/workspace.json
 .venv/
 *.code-workspace
+__pycache__/

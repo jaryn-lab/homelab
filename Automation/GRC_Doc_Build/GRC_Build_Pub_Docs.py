@@ -42,9 +42,14 @@ def load_context(vars_path: Path, mode: str) -> dict:
 
     def extract(node):
         if isinstance(node, dict):
-            if mode in node and ("private" in node or "public" in node):
-                return node[mode]
-            return {k: extract(v) for k, v in node.items()}
+            if mode == "public" and node.get("public_visible") is False:
+                return None
+            if "private" in node or "public" in node:
+                return node.get(mode, "BAD REFERENCE")
+            return {
+                k: v for k, v in ((k, extract(v)) for k, v in node.items())
+                if v is not None
+            }
         return node
 
     context = extract(raw)
