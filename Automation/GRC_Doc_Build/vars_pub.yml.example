@@ -1,0 +1,333 @@
+# ==============================================================================
+# ###           PUBLIC            ###
+# MASTER TOPOLOGY & SANITIZATION VARIABLES (vars_pub.yml)
+# Compatible with GRC_Build_Pub_Docs.py (NEED TO UPDATE) <--- FIX
+# ==============================================================================
+
+baselines:
+  os_ports:
+    "Ubuntu Server":
+      ssh: 22
+    "Proxmox VE":
+      ssh: 22
+      web_ui: 8006
+    "Proxmox Backup Server":
+      ssh: 22
+      web_ui: 8007
+    "Home Assistant OS":
+      web_ui: 8123
+
+  dns_servers:
+    - "192.168.3.122"          # Primary: srv-net (Pi-hole)
+    - "192.168.3.120"          # Failover: vm-net (Pi-hole)
+
+  ntp_server: "192.168.2.101"  # Router / local time source (critical for SIEM & Step-CA)
+  syslog_target: "siem"        # Matches services.wazuh.subdomain
+  ssh_auth: "key-only"         # Password auth disabled
+  firewall_default: "deny"     # Host-level UFW/nftables default-deny inbound
+
+
+network:
+  domain: "cronos.internal"
+
+  vlans:
+    1:
+      name: "Default MGMT"
+      role: "Infrastructure"
+      plane: "MGMT"
+      function: "Out-of-Band"
+      zone: "Untrusted"
+      subnet: "192.168.1.0/24"
+      gateway: "192.168.1.101"
+      
+    2:
+      name: "Primary MGMT"
+      role: "Infrastructure"
+      plane: "MGMT"
+      function: "Out-of-Band"
+      zone: "Trusted"
+      subnet: "192.168.2.0/24"
+      gateway: "192.168.2.101"
+
+    3:
+      name: "Control Servers"
+      role: "Infrastructure"
+      plane: "CTRL"
+      function: "NET, SEC, & OPS"
+      zone: "Trusted"
+      subnet: "192.168.3.0/24"
+      gateway: "192.168.3.101"
+      
+    4:
+      name: "Data Servers"
+      role: "Infrastructure"
+      plane: "DATA"
+      function: "APP & STO"
+      zone: "Trusted"
+      subnet: "192.168.4.0/24"
+      gateway: "192.168.4.101"
+      
+    5:
+      name: "End User Wi-Fi"
+      role: "Endpoint"
+      plane: "DATA"
+      function: "END"
+      zone: "Untrusted"
+      subnet: "192.168.5.0/24"
+      gateway: "192.168.5.101"
+      
+    6:
+      name: "Lab Environment"
+      role: "Endpoint"
+      plane: "DATA"
+      function: "END"
+      zone: "Untrusted"
+      subnet: "192.168.6.0/24"
+      gateway: "192.168.6.101"
+      
+    
+
+# ==============================================================================
+# PHYSICAL NODES (6-Node Bare-Metal | 1-Node Hypervisor)
+# ==============================================================================
+node:
+  rte-node:
+    name: "Router"
+    function: "MGMT"
+    os: "Router OS"
+    vlanID: 2
+    ip: "192.168.2.101"
+    admin_user: "Joker"
+
+  swt-node:
+    name: "Switch"
+    function: "MGMT"
+    os: "Switch OS"
+    vlanID: 2
+    ip: "192.168.2.102"
+    admin_user: "Joker"
+
+  wap-node:
+    name: "WiFi"
+    function: "MGMT"
+    os: "WiFi OS"
+    vlanID: 2
+    ip: "192.168.2.103"
+    admin_user: "Joker"
+
+  srv-net:
+    name: "Edge & Networking"
+    function: "NET"
+    os: "Ubuntu Server"
+    vlanID: 3
+    ip: "192.168.3.122"
+    tail_ip: "100.x.x.x"
+    admin_user: "Joker"
+
+  srv-ops:
+    name: "Automation & Statistics"
+    function: "OPS"
+    os: "Ubuntu Server"
+    vlanID: 3
+    ip: "192.168.3.143"
+    admin_user: "Joker"
+
+  srv-app:
+    name: "Smart Home Manager"
+    function: "APP"
+    os: "Home Assistant OS"
+    vlanID: 4
+    ip: "192.168.4.164"
+    admin_user: "Joker"
+
+  srv-sec-01:
+    name: "IAM & PAM"
+    function: "SEC"
+    os: "Ubuntu Server"
+    vlanID: 3
+    ip: "192.168.3.137"
+    admin_user: "Joker"
+
+  srv-sec-02:
+    name: "SIEM"
+    function: "SEC"
+    os: "Ubuntu Server"
+    vlanID: 3
+    ip: "192.168.3.138"
+    admin_user: "Joker"
+
+  pbs-sto:
+    name: "Backup"
+    function: "STO"
+    os: "Proxmox Backup Server"
+    vlanID: 4
+    ip: "192.168.4.155"
+    admin_user: "Joker"
+
+  pve-node:
+    name: "Cloud Services"
+    function: "MGMT"
+    os: "Proxmox VE"
+    vlanID: 2
+    ip: "192.168.2.110"
+    admin_user: "Joker"
+
+# ==============================================================================
+# VIRTUAL GUESTS (VMs & LXCs)
+# ==============================================================================
+guest:
+  vm-app-01:
+    name: "Cloud Photo"
+    parent: "pve-node"
+    type: "vm"
+    function: "APP"
+    vlanID: 4
+    vmid: 160
+    ip: "192.168.4.160"
+    admin_user: "Joker"
+
+  vm-app-02:
+    name: "Cloud Documents"
+    parent: "pve-node"
+    type: "vm"
+    function: "APP"
+    vlanID: 4
+    vmid: 162
+    ip: "192.168.4.162"
+    admin_user: "Joker"
+
+  vm-net:
+    name: "Edge Failover"
+    parent: "pve-node"
+    type: "vm"
+    function: "NET"
+    vlanID: 3
+    vmid: 120
+    ip: "192.168.3.120"
+    tail_ip: "100.x.x.x"
+    admin_user: "Joker"
+
+# ==============================================================================
+# SERVICES (WS-002 Edge Plane Scope + Future Placeholders)
+# ==============================================================================
+services:
+  pihole:
+    name: "Pi-hole DNS & Ad-Blocker"
+    parent: ["srv-net", "vm-net"]
+    function: "NET"
+    subdomain: "dns"
+    version: "2026.12.0"
+    ports:
+      dns: 53
+      web: 8080
+
+  npm:
+    name: "Nginx Proxy Manager"
+    parent: ["srv-net", "vm-net"]
+    function: "NET"
+    subdomain: "proxy"
+    ports:
+      http: 80
+      https: 443
+      admin: 81
+
+  tailscale:
+    name: "Tailscale Edge Gateway"
+    parent: ["srv-net", "vm-net"]
+    function: "NET"
+    subdomain: null
+    ports:
+      udp: 41641
+    client_tag: "tag:lab-client"
+    edge_tag: "tag:edge-gateway"
+
+  vaultwarden:
+    name: "Vaultwarden"
+    parent: ["srv-sec-01"]
+    function: "SEC"
+    subdomain: "vault"
+    ports:
+      web: 8080
+
+  wazuh:
+    name: "Wazuh SIEM"
+    parent: ["srv-sec-02"]
+    function: "SEC"
+    subdomain: "siem"
+    ports:
+      web: 443
+      agent: 1514
+      enroll: 1515
+
+  kuma:
+    name: "Uptime Kuma"
+    parent: ["srv-ops"]
+    function: "OPS"
+    subdomain: "kuma"
+    ports:
+      web: 3001
+
+  ansible:
+    name: "Ansible Control"
+    parent: ["srv-ops"]
+    function: "OPS"
+    subdomain: "ansible"
+    ports:
+      web: 8080
+
+  homepage:
+    name: "Homepage Dashboard"
+    parent: ["srv-ops"]
+    function: "OPS"
+    subdomain: "home"
+    ports:
+      web: 3000
+
+  haos:
+    name: "Home Assistant"
+    parent: ["srv-app"]
+    function: "APP"
+    subdomain: "ha"
+    ports:
+      web: 8123
+
+  authelia:
+    name: "Authelia IAM"
+    parent: ["srv-sec-01"]
+    function: "SEC"
+    subdomain: "iam"
+    ports:
+      web: 9091
+
+  step_ca:
+    name: "Step-CA PKI"
+    parent: ["srv-sec-01"]
+    function: "SEC"
+    subdomain: "root"
+    ports:
+      api: 9000
+
+  loki:
+    name: "Grafana Loki"
+    parent: ["srv-sec-02"]
+    function: "SEC"
+    subdomain: "loki"
+    ports:
+      api: 3100
+
+  immich:
+    name: "Immich"
+    parent: ["vm-app-01"]
+    function: "APP"
+    subdomain: "img"
+    ports:
+      web: 2283
+
+  nextcloud:
+    name: "Nextcloud"
+    parent: ["vm-app-02"]
+    function: "APP"
+    subdomain: "drive"
+    ports:
+      web: 8080
+

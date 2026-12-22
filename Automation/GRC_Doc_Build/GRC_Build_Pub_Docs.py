@@ -17,7 +17,8 @@ PUBLIC_REPO_DIR = REPO_ROOT.parent / "homelab" # Points to homelat-test root
 # Tracked in private repo, but NEVER exported to public repo
 PRIVATE_ONLY = {
     ".git",
-    "vars_master.yml"
+    "vars_master.yml",
+    "vars_piv.yml"
 }
 
 def load_gitignore_spec() -> pathspec.PathSpec:
@@ -36,23 +37,29 @@ def clean_public_dir(output_dir: Path):
         else:
             item.unlink()
 
+# def load_context(vars_path: Path, mode: str) -> dict:
+#     """Flatten {'private': x, 'public': y} pairs into a single dict for Jinja2."""
+#     raw = yaml.safe_load(vars_path.read_text(encoding="utf-8"))
+
+#     def extract(node):
+#         if isinstance(node, dict):
+#             if mode == "public" and node.get("public_visible") is False:
+#                 return None
+#             if "private" in node or "public" in node:
+#                 return node.get(mode, "BAD REFERENCE")
+#             return {
+#                 k: v for k, v in ((k, extract(v)) for k, v in node.items())
+#                 if v is not None
+#             }
+#         return node
+
+#     context = extract(raw)
+#     context["is_public"] = (mode == "public")
+#     return context
+
 def load_context(vars_path: Path, mode: str) -> dict:
-    """Flatten {'private': x, 'public': y} pairs into a single dict for Jinja2."""
-    raw = yaml.safe_load(vars_path.read_text(encoding="utf-8"))
-
-    def extract(node):
-        if isinstance(node, dict):
-            if mode == "public" and node.get("public_visible") is False:
-                return None
-            if "private" in node or "public" in node:
-                return node.get(mode, "BAD REFERENCE")
-            return {
-                k: v for k, v in ((k, extract(v)) for k, v in node.items())
-                if v is not None
-            }
-        return node
-
-    context = extract(raw)
+    """Load flat YAML context directly for Jinja2 rendering."""
+    context = yaml.safe_load(vars_path.read_text(encoding="utf-8")) or {}
     context["is_public"] = (mode == "public")
     return context
 
@@ -105,8 +112,8 @@ if __name__ == "__main__":
 
 
     print("--- 1. Rendering In-Place Private Docs ---")
-    build_docs("vars_master.yml", "private", REPO_ROOT)
+    # build_docs("vars_piv.yml", "private", REPO_ROOT)
 
     print("\n--- 2. Building Sanitized Public Repo ---")
-    build_docs("vars_master.yml", "public", PUBLIC_REPO_DIR)
+    build_docs("vars_pub.yml.example", "public", PUBLIC_REPO_DIR)
     print("\nPublic repository sync complete.")
