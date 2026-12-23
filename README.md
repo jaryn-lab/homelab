@@ -62,6 +62,42 @@ All remote and lateral administrative traffic traverses an encrypted overlay mes
 * **[`Implementation/`](Implementation/)** — Phased build logs, "Done" criteria verification, and network diagrams
 * **[`Automation/`](Automation/)** — Sanitized Ansible playbooks, Tailscale ACL templates, and example configs
 
+homelab/
+├── Automation/
+│   └── GRC_Doc_Build/
+│       ├── GRC_Build_Pub_Docs.py
+│       ├── GRC_Repo_Mapper.py
+│       ├── GRC_Update_DTG.py
+│       ├── requirements.txt
+│       └── vars_pub.yml.example
+├── GRC/
+│   ├── 03_Standards/
+│   │   └── STD-001_Name_Convention.md
+│   ├── 04_Operations/
+│   │   ├── Baseline/
+│   │   │   ├── RUN-001_Proxmox_VE.md
+│   │   │   └── RUN-002_Ubuntu.md
+│   │   ├── Man_Pages/
+│   │   │   └── Linux_Ubuntu_Man.md
+│   │   └── Runbook/
+│   │       ├── RUN-003_pihole.md
+│   │       ├── RUN-004_npm.md
+│   │       ├── RUN-005_vaultwarden.md
+│   │       └── RUN_Template.md
+│   ├── 05_Change_Management/
+│   │   ├── ADR-001_Foundation_Acquisition.md
+│   │   └── ADR_Template.md
+│   ├── 00_Roadmap_and_Backlog.md
+│   └── README.md
+├── Implementation/
+│   ├── Workstream_Template.md
+│   ├── WS-001_Proxmox_Baseline.md
+│   └── WS-002_Edge_Services.md
+├── .gitattributes
+├── .gitignore
+├── README.md
+└── test.md
+
 ---
 
 ## 🚦 Current Build Status

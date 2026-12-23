@@ -8,7 +8,6 @@ created: 2026-11-23
 last_reviewed: 2026-11-30
 tags: [grc, registry, index, governance]
 ---
-
 # 📚 Master Document Registry
 
 This registry serves as the single source of truth for all Governance, Risk, and Compliance (GRC) artifacts, policies, technical standards, operational runbooks, and architectural decisions across the homelab.
@@ -24,6 +23,11 @@ Core charters, roadmaps, and risk baselines located in the root `GRC/` directory
 | **GRC-000** | Master Document Registry | [`README.md`](README.md) | `Approved` | 1.1.0 | Your Name | 2026-11-30 |
 | **GRC-001** | Roadmap & Delivery Backlog | [`00_Roadmap_and_Backlog.md`](00_Roadmap_and_Backlog.md) | `Approved` | 1.0.0 | Your Name | 2026-12-10|
 
+| Doc ID | Title | File | Status | Version | Last Reviewed |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| **GRC-001** | Roadmap & Delivery Backlog | [00_Roadmap_and_Backlog.md](00_Roadmap_and_Backlog.md) | Approved | 1.0.0 | 2026-12-10 |
+
+
 ---
 
 ## 📜 Security Policies (`POL`)
@@ -36,6 +40,11 @@ Enforceable rules defining *what* is permitted and required across the infrastru
 | **POL-002** | Identity, Access & Secrets Management Policy | [`02_Policies/POL-002_IAM_and_Secrets.md`](02_Policies/POL-002_IAM_and_Secrets.md) | `TBD` | 0.1.0 | Your Name | 2026-11-23 |
 | **POL-003** | Backup, Retention & Disaster Recovery Policy | [`02_Policies/POL-003_Backup_and_DR.md`](02_Policies/POL-003_Backup_and_DR.md) | `TBD` | 0.1.0 | Your Name | 2026-11-23 |
 | **POL-004** | Logging, Monitoring & Incident Response Policy | [`02_Policies/POL-004_Logging_and_IR.md`](02_Policies/POL-004_Logging_and_IR.md) | `TBD` | 0.1.0 | Your Name | 2026-11-23 |
+
+
+| Doc ID | Title | File | Status | Version | Last Reviewed |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+
 
 ---
 
@@ -50,6 +59,11 @@ Specific configurations, conventions, and baselines defining *how* policies are 
 | **STD-003** | Proxmox VM/LXC Hardening & Resource Tagging | [`03_Standards/STD-003_Proxmox_Hardening.md`](03_Standards/STD-003_Proxmox_Hardening.md) | `TBD` | 0.1.0 | Your Name | 2026-11-23 |
 | **STD-004** | Git Hygiene & Secret Sanitization Standard | [`03_Standards/STD-004_Git_Sanitization.md`](03_Standards/STD-004_Git_Sanitization.md) | `TBD` | 0.1.0 | Your Name | 2026-11-23 |
 
+| Doc ID | Title | File | Status | Version | Last Reviewed |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| **STD-001** | Host, Container, VLAN & IP Addressing Standard | [03_Standards/STD-001_Name_Convention.md](03_Standards/STD-001_Name_Convention.md) | Approved | 1.1.1 | 2026-12-02 |
+
+
 ---
 
 ## 🛠️ Operational Runbooks (`RUN`)
@@ -61,6 +75,16 @@ Step-by-step procedures for maintenance, recovery, and incident handling (`04_Op
 | **RUN-001** | Proxmox VE Bare-Metal Baseline | [`RUN-001_Proxmox_VE.md`](04_Operations/Baseline/RUN-001_Proxmox_VE.md) | `Approved` | 1.1.0 | Your Name | 2026-12-10 |
 | **RUN-002** | Primary-to-Standby Edge Failover Procedure | [`04_Operations/RUN-002_Edge_Failover.md`](04_Operations/RUN-002_Edge_Failover.md) | `TBD` | 0.1.0 | Your Name | 2026-11-23 |
 | **RUN-003** | Internal Root/Intermediate CA Rotation | [`04_Operations/RUN-003_PKI_Rotation.md`](04_Operations/RUN-003_PKI_Rotation.md) | `TBD` | 0.1.0 | Your Name | 2026-11-23 |
+
+| Doc ID | Title | File | Status | Version | Last Reviewed |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| **RUN-000** | {Service Name} Service Runbook | [04_Operations/Runbook/RUN_Template.md](04_Operations/Runbook/RUN_Template.md) | Draft | 0.1.0 | 2026-12-01 |
+| **RUN-001** | Proxmox VE Bare-Metal Installation & Host Hardening Runbook | [04_Operations/Baseline/RUN-001_Proxmox_VE.md](04_Operations/Baseline/RUN-001_Proxmox_VE.md) | Active | 1.0.0 | 2026-12-03 |
+| **RUN-002** | Ubuntu Installation & Host Hardening Runbook | [04_Operations/Baseline/RUN-002_Ubuntu.md](04_Operations/Baseline/RUN-002_Ubuntu.md) | Active | 1.0.0 | 2026-12-03 |
+| **RUN-003** | Pi-hole DNS & Ad-Blocker Micro-service Operational Runbook | [04_Operations/Runbook/RUN-003_pihole.md](04_Operations/Runbook/RUN-003_pihole.md) | Active | 1.0.0 | 2026-12-22 |
+| **RUN-004** | Nginx Proxy Manager Micro-Service Operational Runbook | [04_Operations/Runbook/RUN-004_npm.md](04_Operations/Runbook/RUN-004_npm.md) | Active | 1.0.0 | 2026-12-22 |
+| **RUN-005** | Vaultwarden Micro-service Operational Runbook | [04_Operations/Runbook/RUN-005_vaultwarden.md](04_Operations/Runbook/RUN-005_vaultwarden.md) | Active | 1.0.0 | 2026-12-23 |
+
 
 ---
 
@@ -74,6 +98,10 @@ Deep-dive architectural guides, OS internals, and command references (`04_Operat
 | **MAN-002** | Proxmox VE Hypervisor & Storage Internals | [`04_Operations/Man_Pages/Proxmox_VE.md`](04_Operations/Man_Pages/Proxmox_VE.md) | `TBD` | 0.1.0 | Your Name | 2026-11-30 |
 | **MAN-003** | Tailscale Mesh & ZTNA Mechanics | [`04_Operations/Man_Pages/Tailscale_ZTNA.md`](04_Operations/Man_Pages/Tailscale_ZTNA.md) | `TBD` | 0.1.0 | Your Name | 2026-11-30 |
 
+| Doc ID | Title | File | Status | Version | Last Reviewed |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| **MAN-001** | Understand Linux / Ubuntu | [04_Operations/Man_Pages/Linux_Ubuntu_Man.md](04_Operations/Man_Pages/Linux_Ubuntu_Man.md) | Approved | 1.0.0 | 2026-11-24 |
+
 
 ---
 
@@ -86,6 +114,12 @@ Lightweight logs capturing *why* major technical choices were made (`05_Change_M
 | **ADR-001** | Foundational Hardware Acquisition & Segmented Plane Architecture | [`ADR-001_Foundation_Acquisition.md`](05_Change_Management/ADR-001_Foundation_Acquisition.md) | `Approved` | 1.0.0 | Your Name | 2026-11-23 |
 | **ADR-002** | Physical Separation of Control Plane (Node 1) and SIEM/Data (Node 2) | [`05_Change_Management/ADR-002_Plane_Separation.md`](05_Change_Management/ADR-002_Plane_Separation.md) | `TBD` | 1.0.0 | Your Name | 2026-11-23 |
 | **ADR-003** | Private PKI (`*.{lab}.internal`) with Nginx Proxy Manager | [`05_Change_Management/ADR-003_Internal_PKI_NPM.md`](05_Change_Management/ADR-003_Internal_PKI_NPM.md) | `TBD` | 1.0.0 | Your Name | 2026-11-23 |
+
+| Doc ID | Title | File | Status | Version | Last Reviewed |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| **ADR-000** | Architecture Decision Record Template | [05_Change_Management/ADR_Template.md](05_Change_Management/ADR_Template.md) | Draft | 0.1.0 | 2026-11-24 |
+| **ADR-001** | Foundational Hardware Acquisition & Segmented Plane Architecture | [05_Change_Management/ADR-001_Foundation_Acquisition.md](05_Change_Management/ADR-001_Foundation_Acquisition.md) | Approved | 1.0.0 | 2026-11-30 |
+
 
 ---
 

@@ -1,7 +1,7 @@
 # ==============================================================================
 # ###           PUBLIC            ###
 # MASTER TOPOLOGY & SANITIZATION VARIABLES (vars_pub.yml)
-# Compatible with GRC_Build_Pub_Docs.py (NEED TO UPDATE) <--- FIX
+# Compatible with GRC_Build_Pub_Docs.py 
 # ==============================================================================
 
 baselines:
@@ -28,7 +28,7 @@ baselines:
 
 
 network:
-  domain: "cronos.internal"
+  domain: "TESTING.cronos.internal"
   is_segmented: false
 
   vlans:
@@ -248,6 +248,7 @@ services:
     parent: ["srv-sec-01"]
     function: "SEC"
     subdomain: "vault"
+    version: "1.38.0"
     ports:
       web: 8080
 

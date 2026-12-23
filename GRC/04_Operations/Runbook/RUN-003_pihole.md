@@ -15,7 +15,7 @@ rpo: "24h"
 # RUN-003: Pi-hole DNS & Ad-Blocker Micro-Service Operational Runbook
 
 > **Status:** Active | **Node:** `srv-net` | **Guest:** N/A | **Origin:** `[[WS-002_Edge_Services]]` 
-> **OPSEC & Placeholder Notice:** The IP subnets (`192.168.{vlan}.{host}`), domain examples (`*.cronos.internal`), and illustrative host placements documented below are sanitized reference models intended to illustrate segmentation logic. Actual production deployments utilize an isolated, non-default multi-site addressing scheme maintained strictly offline.
+> **OPSEC & Placeholder Notice:** The IP subnets (`192.168.{vlan}.{host}`), domain examples (`*.TESTING.cronos.internal`), and illustrative host placements documented below are sanitized reference models intended to illustrate segmentation logic. Actual production deployments utilize an isolated, non-default multi-site addressing scheme maintained strictly offline.
 
 ## 1. Service Profile & Blast Radius
 
@@ -24,7 +24,7 @@ rpo: "24h"
   * **Host Baseline:** `Ubuntu Server`
   * **Primary IP:** `192.168.3.122` (VLAN ID: `3` — Name: `Default MGMT` / Zone: `Untrusted`)
   * **Failover IP:** `192.168.3.120` (VLAN ID: `3` — Name: `Default MGMT` / Zone: `Untrusted`)
-  * **Internal FQDN:** `https://dns.cronos.internal`
+  * **Internal FQDN:** `https://dns.TESTING.cronos.internal`
   * **Resource Allocation:** TBD
   * **Listening Ports:** `:53/tcp+udp`, `:8080/tcp`
 * **Criticality & Continuity Targets:**
@@ -49,10 +49,10 @@ rpo: "24h"
 * **Data Protection & Internal PKI:**
   * **Data Classification:** `Internal Configs` / `Infrastructure State`
   * **Persistent Paths:** `/opt/pihole/etc-pihole`, `/opt/pihole/etc-dnsmasq.d` *(Verify against Docker Compose)*
-  * **TLS Certificate:** **TBD** *(Planned: Internal Root CA `*.cronos.internal` via reverse proxy)*
+  * **TLS Certificate:** **TBD** *(Planned: Internal Root CA `*.TESTING.cronos.internal` via reverse proxy)*
 * **Telemetry & Monitoring:**
-  * **SIEM Integration:** **TBD** *(Planned: Wazuh agent forwarding syslog to `siem.cronos.internal`)*
-  * **Health Probe:** **TBD** *(Planned: Uptime Kuma `60s` check on `https://dns.cronos.internal/admin`)*
+  * **SIEM Integration:** **TBD** *(Planned: Wazuh agent forwarding syslog to `siem.TESTING.cronos.internal`)*
+  * **Health Probe:** **TBD** *(Planned: Uptime Kuma `60s` check on `https://dns.TESTING.cronos.internal/admin`)*
 
 ---
 
@@ -137,7 +137,7 @@ docker ps --filter "name=pihole"
 
 ### 3.4 WebUI, Persistence & DNS Configuration
 
-* **Goal:** Verify volume persistence, configure upstream DNS resolvers, enable Conditional Forwarding for client visibility, and add local `*.cronos.internal` records.
+* **Goal:** Verify volume persistence, configure upstream DNS resolvers, enable Conditional Forwarding for client visibility, and add local `*.TESTING.cronos.internal` records.
 
 1. **Authenticate to WebUI:**
    * Open `http://192.168.3.122:8080/admin` and sign in using `password!`.
@@ -151,10 +151,10 @@ docker ps --filter "name=pihole"
    * Under **Settings -> DNS -> Conditional Forwarding**, enable forwarding so Pi-hole logs real LAN client IPs/hostnames instead of only showing the router:
      * **Local network in CIDR notation:** `192.168.1.0/24`
      * **IP address of your DHCP server (router):** `192.168.1.101`
-     * **Local domain name:** `cronos.internal`
+     * **Local domain name:** `TESTING.cronos.internal`
 5. **Add Local DNS Records:**
    * Navigate to **Local DNS -> DNS Records** and map internal service FQDNs:
-     * `dns.cronos.internal` -> `192.168.3.122`
+     * `dns.TESTING.cronos.internal` -> `192.168.3.122`
      * *(Add reverse proxy / internal service A-records as deployed)*
 6. **Update Gravity (Blocklists):**
    * Navigate to **Tools -> Update Gravity** and click **Update** to verify outbound list retrieval succeeds.
@@ -252,7 +252,7 @@ dig @192.168.3.122 -p 53 quad9.net +short
   # Expected: Valid external IP returned (confirms upstream DNS & DNSSEC working)
 dig @192.168.3.122 -p 53 doubleclick.net +short
   # Expected: 0.0.0.0 (confirms Gravity ad-blocking sinkhole active)
-dig @192.168.3.122 -p 53 dns.cronos.internal +short
+dig @192.168.3.122 -p 53 dns.TESTING.cronos.internal +short
   # Expected: 192.168.3.122 (confirms local internal DNS record resolution)
 ```
 

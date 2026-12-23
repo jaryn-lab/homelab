@@ -15,16 +15,16 @@ rpo: "24h"
 # RUN-004: Nginx Proxy Manager Micro-Service Operational Runbook
 
 > **Status:** Active | **Node:** `srv-net` | **Guest:** N/A | **Origin:** `[[WS-002_Edge_Services]]`
-> **OPSEC & Placeholder Notice:** The IP subnets (`192.168.{vlan}.{host}`), domain examples (`*.cronos.internal`), and illustrative host placements documented below are sanitized reference models intended to illustrate segmentation logic. Actual production deployments utilize an isolated, non-default multi-site addressing scheme maintained strictly offline.
+> **OPSEC & Placeholder Notice:** The IP subnets (`192.168.{vlan}.{host}`), domain examples (`*.TESTING.cronos.internal`), and illustrative host placements documented below are sanitized reference models intended to illustrate segmentation logic. Actual production deployments utilize an isolated, non-default multi-site addressing scheme maintained strictly offline.
 
 ## 1. Service Profile & Blast Radius
 
-* **Purpose:** Deploy and harden Nginx Proxy Manager as the internal reverse proxy and TLS termination gateway for `*.cronos.internal` services.
+* **Purpose:** Deploy and harden Nginx Proxy Manager as the internal reverse proxy and TLS termination gateway for `*.TESTING.cronos.internal` services.
 * **Runtime & Network Specs:**
   * **Host Baseline:** `Ubuntu Server`
   * **Primary IP:** `192.168.3.122` (VLAN ID: `3` — Name: `Default MGMT` / Zone: `Untrusted`)
   * **Failover IP:** `192.168.3.120` (VLAN ID: `3` — Name: `Default MGMT` / Zone: `Untrusted`)
-  * **Internal FQDN:** `https://proxy.cronos.internal`
+  * **Internal FQDN:** `https://proxy.TESTING.cronos.internal`
   * **Resource Allocation:** TBD
   * **Listening Ports:** `:80/tcp`, `:443/tcp`, `:81/tcp` *(Admin restricted to MGMT)*
 * **Criticality & Continuity Targets:**
@@ -33,7 +33,7 @@ rpo: "24h"
   * **RPO (Max Data Loss):** `24 hours`
 * **Dependencies & Blast Radius:**
   * **Upstream Dependencies:** *Hardware resources, `[[RUN-003_Pi-hole]]` (Local DNS A/CNAME resolution)*
-  * **Downstream Impact:** *Internal HTTPS routing & WebUI access for all `*.cronos.internal` services*
+  * **Downstream Impact:** *Internal HTTPS routing & WebUI access for all `*.TESTING.cronos.internal` services*
 
 ---
 
@@ -49,10 +49,10 @@ rpo: "24h"
 * **Data Protection & Internal PKI:**
   * **Data Classification:** `Internal Configs` / `TLS Private Keys & Proxy Hosts`
   * **Persistent Paths:** `/opt/npm/data`, `/opt/npm/letsencrypt`
-  * **TLS Certificate:** **TBD** *(Planned: Internal Root CA `*.cronos.internal` via Step-CA; temporary self-signed/custom certs during bootstrap)*
+  * **TLS Certificate:** **TBD** *(Planned: Internal Root CA `*.TESTING.cronos.internal` via Step-CA; temporary self-signed/custom certs during bootstrap)*
 * **Telemetry & Monitoring:**
-  * **SIEM Integration:** **TBD** *(Planned: Wazuh agent ingesting `/opt/npm/data/logs/*.log` to `siem.cronos.internal`)*
-  * **Health Probe:** **TBD** *(Planned: Uptime Kuma `60s` check on `https://proxy.cronos.internal`)*
+  * **SIEM Integration:** **TBD** *(Planned: Wazuh agent ingesting `/opt/npm/data/logs/*.log` to `siem.TESTING.cronos.internal`)*
+  * **Health Probe:** **TBD** *(Planned: Uptime Kuma `60s` check on `https://proxy.TESTING.cronos.internal`)*
 
 ---
 
@@ -113,7 +113,7 @@ docker ps --filter "name=npm"
 
 ### 3.3 Admin Onboarding, DNS & Proxy Host Configuration
 
-* **Goal:** Replace default bootstrap credentials, map `*.cronos.internal` in Pi-hole (`[[RUN-003_Pi-hole]]`), and configure NPM's first self-hosted proxy route.
+* **Goal:** Replace default bootstrap credentials, map `*.TESTING.cronos.internal` in Pi-hole (`[[RUN-003_Pi-hole]]`), and configure NPM's first self-hosted proxy route.
 
 1. **Authenticate & Rotate Default Admin Credentials:**
    * Open `http://192.168.3.122:81` from `Primary MGMT` (`192.168.2.0/24`).
@@ -123,12 +123,12 @@ docker ps --filter "name=npm"
    * Confirm NPM populated `database.sqlite`, `nginx/`, and `logs/` inside `/opt/npm/data/` on `srv-net`.
 3. **Add Local DNS Records in Pi-hole (`[[RUN-003_Pi-hole]]`):**
    * In Pi-hole WebUI (**Local DNS -> DNS Records**), add A-records pointing to `192.168.3.122`:
-     * `proxy.cronos.internal` -> `192.168.3.122`
-     * `dns.cronos.internal` -> `192.168.3.122`
+     * `proxy.TESTING.cronos.internal` -> `192.168.3.122`
+     * `dns.TESTING.cronos.internal` -> `192.168.3.122`
 4. **Create Proxy Hosts (NPM & Pi-hole):**
    * Under **Hosts -> Proxy Hosts -> Add Proxy Host**:
-     * **NPM Admin:** `proxy.cronos.internal` -> Forward `http` / `192.168.3.122` / `81` (enable **Block Common Exploits**).
-     * **Pi-hole WebUI:** `dns.cronos.internal` -> Forward `http` / `srv-net` (`192.168.3.122`) / `8080` (enable **Block Common Exploits**).
+     * **NPM Admin:** `proxy.TESTING.cronos.internal` -> Forward `http` / `192.168.3.122` / `81` (enable **Block Common Exploits**).
+     * **Pi-hole WebUI:** `dns.TESTING.cronos.internal` -> Forward `http` / `srv-net` (`192.168.3.122`) / `8080` (enable **Block Common Exploits**).
 
 ### 3.4 Secrets & Config Hardening
 
@@ -208,9 +208,9 @@ sudo ufw status numbered
 
 **Management Workstation (`Primary MGMT` — `192.168.2.0/24`):**
 ```bash
-curl -I -s http://proxy.cronos.internal | head -n 1
+curl -I -s http://proxy.TESTING.cronos.internal | head -n 1
   # Expected: HTTP/1.1 200 OK or 302 Found (confirms Pi-hole DNS + NPM proxy host routing end-to-end)
-curl -I -s http://dns.cronos.internal/admin/ | head -n 1
+curl -I -s http://dns.TESTING.cronos.internal/admin/ | head -n 1
   # Expected: HTTP/1.1 200 OK or 302 Found (confirms reverse proxy routing to Pi-hole WebUI)
 ```
 
@@ -250,7 +250,7 @@ curl -I -s http://dns.cronos.internal/admin/ | head -n 1
 
 * **Scenario D — Primary Proxy Node Outage / Failover Cutover (`192.168.3.120`):**
   1. Confirm secondary NPM instance (`192.168.3.120`) is up and holding synced `/opt/npm/data` configs.
-  2. Update `*.cronos.internal` A-records in Pi-hole (`[[RUN-003_Pi-hole]]`) to point to `192.168.3.120` until `srv-net` is restored.
+  2. Update `*.TESTING.cronos.internal` A-records in Pi-hole (`[[RUN-003_Pi-hole]]`) to point to `192.168.3.120` until `srv-net` is restored.
 
 ---
 
