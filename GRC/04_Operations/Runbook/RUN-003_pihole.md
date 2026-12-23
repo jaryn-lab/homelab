@@ -22,8 +22,8 @@ rpo: "24h"
 * **Purpose:** Deploy and harden Pi-hole DNS & Ad-Blocker across primary and failover DNS nodes.
 * **Runtime & Network Specs:**
   * **Host Baseline:** `Ubuntu Server`
-  * **Primary IP:** `192.168.3.122` (VLAN ID: `3` — Name: `Control Servers` / Zone: `Trusted`)
-  * **Failover IP:** `192.168.3.120` (VLAN ID: `3` — Name: `Control Servers` / Zone: `Trusted`)
+  * **Primary IP:** `192.168.3.122` (VLAN ID: `3` — Name: `Default MGMT` / Zone: `Untrusted`)
+  * **Failover IP:** `192.168.3.120` (VLAN ID: `3` — Name: `Default MGMT` / Zone: `Untrusted`)
   * **Internal FQDN:** `https://dns.cronos.internal`
   * **Resource Allocation:** TBD
   * **Listening Ports:** `:53/tcp+udp`, `:8080/tcp`
@@ -41,11 +41,11 @@ rpo: "24h"
 
 * **Access & Ingress Control:**
   * **Tailscale ACL Tag:** `TBD` *(Planned: `tag:net` — accessible only by `tag:admin` / `tag:homelab-client`)*
-  * **Exposure Boundary:** Internal LAN (`192.168.3.0/24`) only; **zero WAN ports exposed** on Perimeter-Gateway *(Tailscale mesh TBD)*.
+  * **Exposure Boundary:** Internal LAN (`192.168.1.0/24`) only; **zero WAN ports exposed** on Perimeter-Gateway *(Tailscale mesh TBD)*.
   * **Host Firewall:** Default `deny`; restricted to `:22/tcp` (MGMT) and `:53/tcp+udp`, `:8080/tcp` from authorized VLANs only.
 * **Identity & Secrets Management:**
   * **Authentication:** Host SSH `key-only` *(WebUI Local Admin + MFA / OIDC — **TBD**)*
-  * **Secrets Location:** **TBD** *(Planned: Vaultwarden > `Homelab / CTRL / Pi-hole DNS & Ad-Blocker` — zero secrets committed to Git)*
+  * **Secrets Location:** **TBD** *(Planned: Vaultwarden > `Homelab / MGMT / Pi-hole DNS & Ad-Blocker` — zero secrets committed to Git)*
 * **Data Protection & Internal PKI:**
   * **Data Classification:** `Internal Configs` / `Infrastructure State`
   * **Persistent Paths:** `/opt/pihole/etc-pihole`, `/opt/pihole/etc-dnsmasq.d` *(Verify against Docker Compose)*
@@ -65,7 +65,7 @@ rpo: "24h"
 * **Target Host:** `srv-net` (`192.168.3.122`)
 * **Checklist:**
   * [ ] Complete `[[RUN-002_Ubuntu_Base]]` (Ubuntu Server baseline & SSH hardening)
-  * [ ] Confirm static IP `192.168.3.122` is active on VLAN `3` (`Control Servers`)
+  * [ ] Confirm static IP `192.168.3.122` is active on VLAN `3` (`Default MGMT`)
   * [ ] Verify non-root admin `Joker` has `sudo` and SSH key-only access
   * [ ] Confirm Docker Engine and Docker Compose plugin are active
 
@@ -149,8 +149,8 @@ docker ps --filter "name=pihole"
    * Enable **DNSSEC** validation.
 4. **Enable Conditional Forwarding (Client Hostname Resolution):**
    * Under **Settings -> DNS -> Conditional Forwarding**, enable forwarding so Pi-hole logs real LAN client IPs/hostnames instead of only showing the router:
-     * **Local network in CIDR notation:** `192.168.0.0/16`
-     * **IP address of your DHCP server (router):** `192.168.3.101`
+     * **Local network in CIDR notation:** `192.168.1.0/24`
+     * **IP address of your DHCP server (router):** `192.168.1.101`
      * **Local domain name:** `cronos.internal`
 5. **Add Local DNS Records:**
    * Navigate to **Local DNS -> DNS Records** and map internal service FQDNs:
@@ -215,24 +215,16 @@ docker ps --filter "name=pihole" && docker logs --tail 20 pihole
 * **Goal:** Lock down host ingress—allow DNS queries (`:53`) only from defined internal VLAN subnets and restrict Admin WebUI access (`:8080`) strictly to `Primary MGMT` (`192.168.2.0/24`).
 
 ```bash
-# 1. Allow DNS queries (TCP & UDP) strictly from defined internal VLAN subnets
-sudo ufw allow from 192.168.1.0/24 to 192.168.3.122 port 53 proto tcp comment 'DNS TCP - Default MGMT'
-sudo ufw allow from 192.168.1.0/24 to 192.168.3.122 port 53 proto udp comment 'DNS UDP - Default MGMT'
-sudo ufw allow from 192.168.2.0/24 to 192.168.3.122 port 53 proto tcp comment 'DNS TCP - Primary MGMT'
-sudo ufw allow from 192.168.2.0/24 to 192.168.3.122 port 53 proto udp comment 'DNS UDP - Primary MGMT'
-sudo ufw allow from 192.168.3.0/24 to 192.168.3.122 port 53 proto tcp comment 'DNS TCP - Control Servers'
-sudo ufw allow from 192.168.3.0/24 to 192.168.3.122 port 53 proto udp comment 'DNS UDP - Control Servers'
-sudo ufw allow from 192.168.4.0/24 to 192.168.3.122 port 53 proto tcp comment 'DNS TCP - Data Servers'
-sudo ufw allow from 192.168.4.0/24 to 192.168.3.122 port 53 proto udp comment 'DNS UDP - Data Servers'
-sudo ufw allow from 192.168.5.0/24 to 192.168.3.122 port 53 proto tcp comment 'DNS TCP - End User Wi-Fi'
-sudo ufw allow from 192.168.5.0/24 to 192.168.3.122 port 53 proto udp comment 'DNS UDP - End User Wi-Fi'
-sudo ufw allow from 192.168.6.0/24 to 192.168.3.122 port 53 proto tcp comment 'DNS TCP - Lab Environment'
-sudo ufw allow from 192.168.6.0/24 to 192.168.3.122 port 53 proto udp comment 'DNS UDP - Lab Environment'
-# 2. Restrict Pi-hole Admin WebUI access strictly to Primary MGMT (192.168.2.0/24)
-sudo ufw allow from 192.168.2.0/24 to 192.168.3.122 port 8080 proto tcp comment 'Pi-hole WebUI MGMT'
+# 1. Allow DNS queries (TCP & UDP) from authorized internal subnet(s)
+sudo ufw allow from 192.168.1.0/24 to 192.168.3.122 port 53 proto tcp comment 'Pi-hole DNS TCP'
+sudo ufw allow from 192.168.1.0/24 to 192.168.3.122 port 53 proto udp comment 'Pi-hole DNS UDP'
+
+# 2. Restrict Pi-hole Admin WebUI access to 192.168.1.0/24
+sudo ufw allow from 192.168.1.0/24 to 192.168.3.122 port 8080 proto tcp comment 'Pi-hole WebUI Admin'
 
 # 3. Reload UFW and verify active numbered rules
 sudo ufw reload && sudo ufw status numbered
+
 ```
 ---
 
@@ -255,7 +247,7 @@ stat -c "%a %U:%G %n" /opt/pihole/.env
 grep -c "password!" /opt/pihole/docker-compose.yml
   # Expected: 0 (confirms temporary bootstrap secret was removed)
 sudo ufw status numbered
-  # Expected: Status: active (53/tcp+udp ALLOW from internal VLANs; 8080/tcp ALLOW strictly from 192.168.2.0/24)
+  # Expected: Status: active (53/tcp+udp ALLOW from 192.168.1.0/24; 8080/tcp ALLOW strictly from 192.168.1.0/24)
 dig @192.168.3.122 -p 53 quad9.net +short
   # Expected: Valid external IP returned (confirms upstream DNS & DNSSEC working)
 dig @192.168.3.122 -p 53 doubleclick.net +short
@@ -319,7 +311,7 @@ curl -I -s http://192.168.3.122:8080/admin/ | head -n 1
      # Test external and internal DNS resolution against failover resolver
      dig @192.168.3.120 quad9.net +short
      ```
-  2. If primary (`192.168.3.122`) will remain offline beyond RTO (`30m`), promote failover resolver (`192.168.3.120`) to Primary DNS in router DHCP settings (`192.168.3.101`) until `srv-net` is restored.
+  2. If primary (`192.168.3.122`) will remain offline beyond RTO (`30m`), promote failover resolver (`192.168.3.120`) to Primary DNS in router DHCP settings (`192.168.1.101`) until `srv-net` is restored.
 
 ---
 

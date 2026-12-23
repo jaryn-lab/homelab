@@ -29,6 +29,7 @@ baselines:
 
 network:
   domain: "cronos.internal"
+  is_segmented: false
 
   vlans:
     1:
@@ -226,6 +227,7 @@ services:
     parent: ["srv-net", "vm-net"]
     function: "NET"
     subdomain: "proxy"
+    version: "2.12.3"
     ports:
       http: 80
       https: 443
