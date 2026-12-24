@@ -81,9 +81,9 @@ Step-by-step procedures for maintenance, recovery, and incident handling (`04_Op
 | **RUN-000** | {Service Name} Service Runbook | [04_Operations/Runbook/RUN_Template.md](04_Operations/Runbook/RUN_Template.md) | Draft | 0.1.0 | 2026-12-01 |
 | **RUN-001** | Proxmox VE Bare-Metal Installation & Host Hardening Runbook | [04_Operations/Baseline/RUN-001_Proxmox_VE.md](04_Operations/Baseline/RUN-001_Proxmox_VE.md) | Active | 1.0.0 | 2026-12-03 |
 | **RUN-002** | Ubuntu Installation & Host Hardening Runbook | [04_Operations/Baseline/RUN-002_Ubuntu.md](04_Operations/Baseline/RUN-002_Ubuntu.md) | Active | 1.0.0 | 2026-12-03 |
-| **RUN-003** | Pi-hole DNS & Ad-Blocker Micro-service Operational Runbook | [04_Operations/Runbook/RUN-003_pihole.md](04_Operations/Runbook/RUN-003_pihole.md) | Active | 1.0.0 | 2026-12-22 |
-| **RUN-004** | Nginx Proxy Manager Micro-Service Operational Runbook | [04_Operations/Runbook/RUN-004_npm.md](04_Operations/Runbook/RUN-004_npm.md) | Active | 1.0.0 | 2026-12-22 |
-| **RUN-005** | Vaultwarden Micro-service Operational Runbook | [04_Operations/Runbook/RUN-005_vaultwarden.md](04_Operations/Runbook/RUN-005_vaultwarden.md) | Active | 1.0.0 | 2026-12-23 |
+| **RUN-003** | Pi-hole DNS & Ad-Blocker Micro-service Operational Runbook | [04_Operations/Runbook/services/pihole/RUN-003_pihole.md](04_Operations/Runbook/services/pihole/RUN-003_pihole.md) | Active | 1.0.0 | 2026-12-22 |
+| **RUN-004** | Nginx Proxy Manager Micro-Service Operational Runbook | [04_Operations/Runbook/services/npm/RUN-004_npm.md](04_Operations/Runbook/services/npm/RUN-004_npm.md) | Active | 1.0.0 | 2026-12-22 |
+| **RUN-005** | Vaultwarden Micro-service Operational Runbook | [04_Operations/Runbook/services/vaultwarden/RUN-005_vaultwarden.md](04_Operations/Runbook/services/vaultwarden/RUN-005_vaultwarden.md) | Active | 1.0.0 | 2026-12-23 |
 
 
 ---

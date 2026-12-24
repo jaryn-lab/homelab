@@ -62,6 +62,7 @@ All remote and lateral administrative traffic traverses an encrypted overlay mes
 * **[`Implementation/`](Implementation/)** — Phased build logs, "Done" criteria verification, and network diagrams
 * **[`Automation/`](Automation/)** — Sanitized Ansible playbooks, Tailscale ACL templates, and example configs
 
+```bash
 homelab/
 ├── Automation/
 │   └── GRC_Doc_Build/
@@ -80,9 +81,13 @@ homelab/
 │   │   ├── Man_Pages/
 │   │   │   └── Linux_Ubuntu_Man.md
 │   │   └── Runbook/
-│   │       ├── RUN-003_pihole.md
-│   │       ├── RUN-004_npm.md
-│   │       ├── RUN-005_vaultwarden.md
+│   │       ├── services/
+│   │       │   ├── npm/
+│   │       │   │   └── RUN-004_npm.md
+│   │       │   ├── pihole/
+│   │       │   │   └── RUN-003_pihole.md
+│   │       │   └── vaultwarden/
+│   │       │       └── RUN-005_vaultwarden.md
 │   │       └── RUN_Template.md
 │   ├── 05_Change_Management/
 │   │   ├── ADR-001_Foundation_Acquisition.md
@@ -97,7 +102,7 @@ homelab/
 ├── .gitignore
 ├── README.md
 └── test.md
-
+```
 ---
 
 ## 🚦 Current Build Status
