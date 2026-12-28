@@ -67,6 +67,7 @@ homelab/
 ├── Automation/
 │   └── GRC_Doc_Build/
 │       ├── GRC_Build_Pub_Docs.py
+│       ├── GRC_Export_Var.py
 │       ├── GRC_Repo_Mapper.py
 │       ├── GRC_Update_DTG.py
 │       ├── requirements.txt
@@ -77,7 +78,8 @@ homelab/
 │   ├── 04_Operations/
 │   │   ├── Baseline/
 │   │   │   ├── RUN-001_Proxmox_VE.md
-│   │   │   └── RUN-002_Ubuntu.md
+│   │   │   ├── RUN-002_Ubuntu.md
+│   │   │   └── RUN-007_Baseline_Capture.md
 │   │   ├── Man_Pages/
 │   │   │   └── Linux_Ubuntu_Man.md
 │   │   └── Runbook/
@@ -100,8 +102,7 @@ homelab/
 │   └── WS-002_Edge_Services.md
 ├── .gitattributes
 ├── .gitignore
-├── README.md
-└── test.md
+└── README.md
 ```
 ---
 

@@ -135,10 +135,10 @@ def main() -> None:
     update_dtg(REPO_ROOT)
 
     print("\n--- 1. Rendering In-Place Private Docs ---")
-    # build_docs("vars_piv.yml", "private", REPO_ROOT)
+    build_docs("vars_piv_secrets.yml", "private", REPO_ROOT)
 
     print("\n--- 2. Building Sanitized Public Repo ---")
-    build_docs("vars_pub.yml.example", "public", PUBLIC_REPO_DIR)
+    build_docs("vars_pub_secrets.yml", "public", PUBLIC_REPO_DIR)
     print("\nPublic repository sync complete.")
 
 #####################################################################################

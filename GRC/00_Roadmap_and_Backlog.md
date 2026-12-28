@@ -117,6 +117,26 @@ This homelab uses an iterative **Now / Next / Later** delivery model rather than
   - **Date Started:** 
   - **Date Completed:** 
   - **Notes / Dependencies:** have a basic script ready as a .ignore. 
+
+- [ ] **.githooks/**
+  - **Why it matters:** Pre-commit/push scans. Data Validate repo.
+  - **Related ADR/WS:** TBD
+  - **Priority:** Later
+  - **Date Added:** 2026-12-24
+  - **Date Started:** 
+  - **Date Completed:** 
+  - **Notes / Dependencies:**
+  ```bash
+  #!/bin/sh
+  # regex validates conventional commit <type>(<scope>): <description> format
+  MSG=$(head -n 1 "$1")
+  PATTERN="^(feat|fix|docs|style|refactor|perf|test|build|ci|chore|revert)(\([a-z0-9-]+\))?: .+"
+  if ! echo "$MSG" | grep -Eq "$PATTERN"; then
+    echo "❌ Commit message must match: <type>(<scope>): <description>"
+    exit 1
+  fi
+
+  ```
 ---
 
 ## ✅ Completed Workstreams

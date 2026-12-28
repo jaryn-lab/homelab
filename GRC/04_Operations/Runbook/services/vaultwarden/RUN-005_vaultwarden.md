@@ -1,28 +1,28 @@
 ---
 doc_id: RUN-005
-title: "Vaultwarden Micro-service Operational Runbook"
+title: "VAULTWARDEN Micro-service Operational Runbook"
 category: operations
 status: Active
 version: 1.0.0
 created: 2026-12-22
-last_reviewed: 2026-12-23
-tags: [runbook, bare-metal, srv-sec-01, vaultwarden, secrets, baseline]
+last_reviewed: 2026-12-28
+tags: [runbook, bare-metal, ['pve-node'], vaultwarden, secrets, baseline]
 criticality: Tier-1 # Tier-1 (Critical) | Tier-2 (High) | Tier-3 (Low)
 rto: "30m"
 rpo: "1h"
 ---
 
-# RUN-005: Vaultwarden Micro-Service Operational Runbook
+# RUN-005: VAULTWARDEN Micro-Service Operational Runbook
 
-> **Status:** Active | **Node:** `srv-sec-01` | **Guest:** N/A | **Origin:** `[[WS-003_Core_Services]]`
+> **Status:** Active | **Node:** `['pve-node']` | **Guest:** `vm-net` (VMID 120) | **Origin:** `[[WS-003_Core_Services]]`
 > **OPSEC & Placeholder Notice:** The IP subnets (`192.168.{vlan}.{host}`), domain examples (`*.TESTING.cronos.internal`), and illustrative host placements documented below are sanitized reference models intended to illustrate segmentation logic. Actual production deployments utilize an isolated, non-default multi-site addressing scheme maintained strictly offline.
 
 ## 1. Service Profile & Blast Radius
 
-* **Purpose:** Deploy and harden Vaultwarden as the self-hosted, zero-knowledge credential vault and break-glass secrets repository for `*.TESTING.cronos.internal`.
+* **Purpose:** Deploy and harden VAULTWARDEN as the self-hosted, zero-knowledge credential vault and break-glass secrets repository for `*.TESTING.cronos.internal`.
 * **Runtime & Network Specs:**
   * **Host Baseline:** `Ubuntu Server`
-  * **Primary IP:** `192.168.3.137` (VLAN ID: `3` — Name: `Default MGMT` / Zone: `Untrusted`)
+  * **Primary IP:** `192.168.3.120` (VLAN ID: `3` — Name: `CTRL SRVs` / Zone: `Trusted`)
   * **Internal FQDN:** `https://vault.TESTING.cronos.internal`
   * **Resource Allocation:** TBD
   * **Listening Ports:** `:8080/tcp` *(Internal backend; HTTPS/WebCrypto enforced via `[[RUN-004_npm]]`)*
@@ -40,8 +40,8 @@ rpo: "1h"
 
 * **Access & Ingress Control:**
   * **Tailscale ACL Tag:** `TBD` *(Planned: `tag:sec` — accessible only by `tag:admin` / `tag:homelab-client`)*
-  * **Exposure Boundary:** Internal LAN (`192.168.1.0/24`) only; **zero WAN ports exposed** on Perimeter-Gateway *(Tailscale mesh TBD)*.
-  * **Host Firewall:** Default `deny`; restricted to `:22/tcp` (MGMT) and `:8080/tcp` strictly from Reverse Proxy (`192.168.3.122`) and authorized subnets.
+  * **Exposure Boundary:** Internal LAN (`192.168.3.0/24`) only; **zero WAN ports exposed** on Perimeter-Gateway *(Tailscale mesh TBD)*.
+  * **Host Firewall:** Default `deny`; restricted to `:22/tcp` (MGMT) and `:8080/tcp` strictly from Reverse Proxy (`192.168.3.120`) and authorized subnets.
 * **Identity & Secrets Management:**
   * **Authentication:** Host SSH `key-only` *(Vaultwarden Master Password + TOTP / WebAuthn MFA; `/admin` panel disabled post-bootstrap or protected by Argon2id `ADMIN_TOKEN`)*
   * **Secrets Location:** Break-glass master password & Argon2id `ADMIN_TOKEN` stored offline in encrypted physical media *(Bootstrap secrets migrated out of `docker-compose.yml` into `chmod 600 .env`)*
@@ -55,56 +55,56 @@ rpo: "1h"
 
 ---
 
-## 3. Vaultwarden Installation & Hardening
+## 3. VAULTWARDEN Installation & Hardening
 
-*Repeatable deployment workflow: verify base OS, bring Vaultwarden online cleanly, configure reverse proxy TLS and DNS records, then lock down secrets, signups, and firewall rules.*
+*Repeatable deployment workflow: verify base OS, bring VAULTWARDEN online cleanly, configure reverse proxy TLS and DNS records, then lock down secrets, signups, and firewall rules.*
 
 ### 3.1 Base OS Prerequisite (`RUN-002`)
 
-* **Target Host:** `srv-sec-01` (`192.168.3.137`)
+* **Target Host:** `vm-net` (`192.168.3.120`)
 * **Checklist:**
   * [ ] Complete `[[RUN-002_Ubuntu_Base]]` (Ubuntu Server baseline & SSH hardening)
-  * [ ] Confirm static IP `192.168.3.137` is active on VLAN `3` (`Default MGMT`)
-  * [ ] Verify non-root admin `Joker` has `sudo` and SSH key-only access
+  * [ ] Confirm static IP `192.168.3.120` is active on VLAN `3` (`CTRL SRVs`)
+  * [ ] Verify non-root admin `None` has `sudo` and SSH key-only access
   * [ ] Confirm Docker Engine and Docker Compose plugin are active
   * [ ] Verify port `:8080` is unoccupied (`sudo ss -tulpn | grep :8080`)
 
 
 ### 3.2 Reverse Proxy & DNS Prerequisite (`RUN-003` & `RUN-004`)
 
-Modern browsers block the WebCrypto API required by Vaultwarden over plain HTTP (`http://`). Before creating your master account, map the internal FQDN and configure HTTPS termination:
+Modern browsers block the WebCrypto API required by VAULTWARDEN over plain HTTP (`http://`). Before creating your master account, map the internal FQDN and configure HTTPS termination:
 
 1. **Add Local DNS A-Record in Pi-hole (`[[RUN-003_pihole]]`):**
-   * In Pi-hole WebUI (**Local DNS -> DNS Records**), map `vault.TESTING.cronos.internal` -> `192.168.3.122` (Nginx Proxy Manager).
+   * In Pi-hole WebUI (**Local DNS -> DNS Records**), map `vault.TESTING.cronos.internal` -> `192.168.3.120` (Nginx Proxy Manager).
 2. **Create HTTPS Proxy Host in Nginx Proxy Manager (`[[RUN-004_npm]]`):**
    * Under **Hosts -> Proxy Hosts -> Add Proxy Host**:
      * **Domain Names:** `vault.TESTING.cronos.internal`
-     * **Scheme / Forward Host / Port:** `http` / `192.168.3.137` / `8080`
+     * **Scheme / Forward Host / Port:** `http` / `192.168.3.120` / `8080`
      * **Security:** Enable **Block Common Exploits** and **Websockets Support** (required for live vault sync).
      * **SSL Tab:** Select your `*.TESTING.cronos.internal` Internal Root CA certificate and enable **Force SSL**.
 
 
 ### 3.3 Initial Container Deployment
 
-* **Goal:** Create persistent storage folders and bring up a baseline Vaultwarden container bound explicitly to `192.168.3.137` before migrating secrets to `.env` or applying firewall restrictions.
+* **Goal:** Create persistent storage folders and bring up a baseline VAULTWARDEN container bound explicitly to `192.168.3.120` before migrating secrets to `.env` or applying firewall restrictions.
 
 ```bash
 # 1. Create persistent host directory for Vaultwarden SQLite DB, RSA keys, and attachments
 sudo mkdir -p /opt/vaultwarden/data
 
 # 2. Transfer ownership to your non-root admin user so you can manage configs without root
-sudo chown -R Joker:Joker /opt/vaultwarden
+sudo chown -R None:None /opt/vaultwarden
 
-# 3. Generate a minimal docker-compose.yml bound explicitly to 192.168.3.137
+# 3. Generate a minimal docker-compose.yml bound explicitly to 192.168.3.120
 cat << 'EOF' > /opt/vaultwarden/docker-compose.yml
 services:
   vaultwarden:
     container_name: vaultwarden
     # Pin to specific release tag (never :latest)
-    image: vaultwarden/server:1.38.0
+    image: vaultwarden/server:2025.43.22
     ports:
       # Bind WebUI/API explicitly to host IP so Docker doesn't hijack 0.0.0.0
-      - "192.168.3.137:8080:80"
+      - "192.168.3.120:8080:80"
     environment:
       TZ: "America/New_York"
       DOMAIN: "https://vault.TESTING.cronos.internal"
@@ -130,13 +130,13 @@ docker ps --filter "name=vaultwarden"
 * **Goal:** Verify volume persistence, create the primary admin vault over HTTPS, enforce MFA, and establish the GRC folder structure before locking down public signups.
 
 1. **Create Primary Admin Account:**
-   * Open `https://vault.TESTING.cronos.internal` from Primary MGMT (`192.168.1.0/24`).
+   * Open `https://vault.TESTING.cronos.internal` from Primary MGMT (`192.168.2.0/24`).
    * Click **Create Account**, register your primary admin email, and set a high-entropy **Master Password** *(record break-glass copy offline in encrypted physical storage)*.
 2. **Enforce Multi-Factor Authentication (MFA):**
    * Sign into the Web Vault -> **Settings -> Security -> Two-step Login**.
    * Configure **Authenticator App (TOTP)** and/or **Passkey / WebAuthn**, and store the recovery code offline alongside your master password.
 3. **Verify Host Persistence:**
-   * Confirm Vaultwarden populated `db.sqlite3`, `rsa_key.pem`, and `rsa_key.pub.pem` inside `/opt/vaultwarden/data/` on `srv-sec-01`.
+   * Confirm Vaultwarden populated `db.sqlite3`, `rsa_key.pem`, and `rsa_key.pub.pem` inside `/opt/vaultwarden/data/` on `vm-net`.
 4. **Initialize GRC Vault Folder Taxonomy:**
    * Create top-level folders aligned to your control planes (`vars_pub.yml` `plane` attributes) so secrets remain cleanly segregated:
      * `Homelab / MGMT` *(Hypervisors, switches, router, IPMI)*
@@ -182,7 +182,7 @@ cat << 'EOF' > /opt/vaultwarden/docker-compose.yml
 services:
   vaultwarden:
     container_name: vaultwarden
-    image: vaultwarden/server:1.38.0
+    image: vaultwarden/server:2025.43.22
     env_file:
       # Automatically injects hardened config & Argon2id ADMIN_TOKEN from /opt/vaultwarden/.env
       - .env
@@ -192,7 +192,7 @@ services:
     #   SIGNUPS_ALLOWED: "true"                             # Remove after initial install
     #   ADMIN_TOKEN: "changeme_bootstrap_token"             # Remove after initial install
     ports:
-      - "192.168.3.137:8080:80"
+      - "192.168.3.120:8080:80"
     volumes:
       - "./data:/data"
     restart: unless-stopped
@@ -207,14 +207,14 @@ docker ps --filter "name=vaultwarden" && docker logs --tail 20 vaultwarden
 
 ### 3.6 Network Hardening (Host Firewall / UFW)
 
-* **Goal:** Lock down host ingress—allow HTTP backend traffic (`:8080`) strictly from the Reverse Proxy (`192.168.3.122`) and authorized internal subnets (`192.168.1.0/24`) while preventing unauthorized lateral access.
+* **Goal:** Lock down host ingress—allow HTTP backend traffic (`:8080`) strictly from the Reverse Proxy (`192.168.3.120`) and authorized internal subnets (`192.168.2.0/24`) while preventing unauthorized lateral access.
 
 ```bash
-# 1. Allow HTTP backend traffic from Nginx Proxy Manager (192.168.3.122) for HTTPS termination
-sudo ufw allow from 192.168.3.122 to 192.168.3.137 port 8080 proto tcp comment 'Vaultwarden NPM Reverse Proxy'
+# 1. Allow HTTP backend traffic from Nginx Proxy Manager (192.168.3.120) for HTTPS termination
+sudo ufw allow from 192.168.3.120 to 192.168.3.120 port 8080 proto tcp comment 'Vaultwarden NPM Reverse Proxy'
 
-# 2. Allow direct backend access from Primary MGMT (192.168.1.0/24) for break-glass/CLI validation
-sudo ufw allow from 192.168.1.0/24 to 192.168.3.137 port 8080 proto tcp comment 'Vaultwarden MGMT Admin'
+# 2. Allow direct backend access from P MGMT (192.168.2.0/24) for break-glass/CLI validation
+sudo ufw allow from 192.168.2.0/24 to 192.168.3.120 port 8080 proto tcp comment 'Vaultwarden MGMT Admin'
 
 # 3. Reload UFW and verify active numbered rules
 sudo ufw reload && sudo ufw status numbered
@@ -230,23 +230,23 @@ sudo ufw reload && sudo ufw status numbered
 
 ## 5. Post-Build Validation Checklist
 
-**srv-sec-01 Host Console (`192.168.3.137`):**
+**vm-net Host Console (`192.168.3.120`):**
 ```bash
 docker ps --filter "name=vaultwarden"
-  # Expected: Status "Up" and "(healthy)" on image vaultwarden/server:1.38.0
+  # Expected: Status "Up" and "(healthy)" on image vaultwarden/server:2025.43.22
 sudo ss -tulpn | grep :8080
-  # Expected: docker-proxy bound strictly to 192.168.3.137:8080 — NOT 0.0.0.0
+  # Expected: docker-proxy bound strictly to 192.168.3.120:8080 — NOT 0.0.0.0
 stat -c "%a %U:%G %n" /opt/vaultwarden/.env /opt/vaultwarden/data
-  # Expected: 600 on .env and 700 on data owned by Joker:Joker
+  # Expected: 600 on .env and 700 on data owned by None:None
 grep -c "changeme_bootstrap_token" /opt/vaultwarden/docker-compose.yml
   # Expected: 0 (confirms temporary bootstrap secret was removed)
 sudo ufw status numbered
-  # Expected: Status: active (8080/tcp ALLOW from 192.168.3.122 & 192.168.1.0/24)
-curl -s http://192.168.3.137:8080/alive
+  # Expected: Status: active (8080/tcp ALLOW from 192.168.3.120 & 192.168.2.0/24)
+curl -s http://192.168.3.120:8080/alive
   # Expected: Timestamp string returned with HTTP 200 OK (confirms Vaultwarden API healthy)
 ```
 
-**Management Workstation (`Primary MGMT` — `192.168.2.0/24`):**
+**Management Workstation (`P MGMT` — `192.168.2.0/24`):**
 ```bash
 curl -I -s https://vault.TESTING.cronos.internal | head -n 1
   # Expected: HTTP/1.1 200 OK (confirms Pi-hole DNS + NPM TLS proxy routing end-to-end)
@@ -257,7 +257,7 @@ curl -s https://vault.TESTING.cronos.internal/alive
 * [ ] Verify public account registration is blocked (`SIGNUPS_ALLOWED=false` prevents creating new accounts on the login page)
 * [ ] Verify Master Password + MFA (TOTP/WebAuthn) login succeeds and recovery codes are stored offline
 * [ ] Export an encrypted JSON/CSV backup archive of the initial vault and store offline alongside `/opt/vaultwarden/docker-compose.yml` & `/opt/vaultwarden/data/rsa_key*`
-* [ ] Record and update `GRC-000` & `[[WS-003_Core_Services]]` with active service IP (`192.168.3.137`) and version (`1.38.0`)
+* [ ] Record and update `GRC-000` & `[[WS-003_Core_Services]]` with active service IP (`192.168.3.120`) and version (`2025.43.22`)
 
 ---
 
@@ -265,27 +265,27 @@ curl -s https://vault.TESTING.cronos.internal/alive
 ## 6. Remediation Playbooks
 
 * **Scenario A — Vaultwarden Container Unresponsive / 502 Bad Gateway:**
-  1. Inspect container status, healthcheck, and recent logs on `srv-sec-01` (`192.168.3.137`):
+  1. Inspect container status, healthcheck, and recent logs on `vm-net` (`192.168.3.120`):
      ```bash
      # Check container status and inspect last 30 log lines for SQLite lock or startup errors
      docker ps -a --filter "name=vaultwarden" && docker logs --tail 30 vaultwarden
      # Restart the Vaultwarden container
      cd /opt/vaultwarden && docker compose restart
      ```
-  2. Escalate if container fails to recover: `cd /opt/vaultwarden && docker compose up -d --force-recreate` → verify upstream TLS proxy host in `[[RUN-004_npm]]` (`192.168.3.122`) → validate via **Section 5**.
+  2. Escalate if container fails to recover: `cd /opt/vaultwarden && docker compose up -d --force-recreate` → verify upstream TLS proxy host in `[[RUN-004_npm]]` (`192.168.3.120`) → validate via **Section 5**.
 
 * **Scenario B — Browser WebCrypto API Error ("Cannot read properties of undefined (reading 'importKey')"):**
-  1. Confirm the client is accessing `https://vault.TESTING.cronos.internal` over HTTPS rather than plain `http://192.168.3.137:8080`.
-  2. Verify `vault.TESTING.cronos.internal` resolves to `192.168.3.122` (`dig @192.168.3.122 vault.TESTING.cronos.internal +short`) and that **Force SSL** is enabled on the Nginx Proxy Manager host (`[[RUN-004_npm]]`) → validate via **Section 5**.
+  1. Confirm the client is accessing `https://vault.TESTING.cronos.internal` over HTTPS rather than plain `http://192.168.3.120:8080`.
+  2. Verify `vault.TESTING.cronos.internal` resolves to `192.168.3.120` (`dig @192.168.3.120 vault.TESTING.cronos.internal +short`) and that **Force SSL** is enabled on the Nginx Proxy Manager host (`[[RUN-004_npm]]`) → validate via **Section 5**.
 
 * **Scenario C — Lost Master Password, Lost MFA Device, or Compromised `ADMIN_TOKEN`:**
   1. **Lost MFA Device (with Master Password known):** Temporarily enable `/admin` access by rotating `ADMIN_TOKEN` in `/opt/vaultwarden/.env`, recreate the container, log into `https://vault.TESTING.cronos.internal/admin`, and select **Users -> Disable 2FA** for the affected account.
   2. **Master Password Unrecoverable (Zero-Knowledge Architecture):** Vaultwarden cannot reset a forgotten Master Password. Re-initialize `/opt/vaultwarden/data` from the latest encrypted offline vault export or Proxmox Backup Server (`pbs-sto`) snapshot, then re-enroll MFA immediately.
   3. Immediately clear or rotate `ADMIN_TOKEN` in `/opt/vaultwarden/.env` after recovery (`cd /opt/vaultwarden && docker compose up -d --force-recreate`) → validate via **Section 5**.
 
-* **Scenario D — Primary Node Outage / Break-Glass Failover (`192.168.3.137` Offline):**
-  1. Because `Vaultwarden` is a single-node Tier-1 service (`srv-sec-01`), retrieve the encrypted offline break-glass archive (`KeePassXC` / Restic snapshot on physical offline media) to access critical infrastructure credentials during the outage.
-  2. Once `srv-sec-01` (`192.168.3.137`) is restored within RTO (`30m`), restore `/opt/vaultwarden/data` (`db.sqlite3`, `rsa_key*`, `attachments/`) from `pbs-sto` (`192.168.4.155`) and validate via **Section 5**.
+* **Scenario D — Primary Node Outage / Break-Glass Failover (`192.168.3.120` Offline):**
+  1. Because `VAULTWARDEN` is a single-node Tier-1 service (`vm-net`), retrieve the encrypted offline break-glass archive (`KeePassXC` / Restic snapshot on physical offline media) to access critical infrastructure credentials during the outage.
+  2. Once `vm-net` (`192.168.3.120`) is restored within RTO (`30m`), restore `/opt/vaultwarden/data` (`db.sqlite3`, `rsa_key*`, `attachments/`) from `pbs-sto` (` node['pbs-sto'].ip `) and validate via **Section 5**.
 
 ---
 
