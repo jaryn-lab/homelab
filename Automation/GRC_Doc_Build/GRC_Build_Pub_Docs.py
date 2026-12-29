@@ -31,8 +31,7 @@ PUBLIC_REPO_DIR = REPO_ROOT.parent / "homelab"     # Points to homelab-test root
 PRIVATE_ONLY = {
     ".git",
     "vars_master.yml",
-    "vars_piv.yml",
-    "RUN-006_tailscale.md.j2"
+    "vars_piv.yml"
 }
 
 #####################################################################################

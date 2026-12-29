@@ -88,6 +88,8 @@ homelab/
 │   │       │   │   └── RUN-004_npm.md
 │   │       │   ├── pihole/
 │   │       │   │   └── RUN-003_pihole.md
+│   │       │   ├── tailscale/
+│   │       │   │   └── RUN-006_tailscale.md
 │   │       │   └── vaultwarden/
 │   │       │       └── RUN-005_vaultwarden.md
 │   │       └── RUN_Template.md
