@@ -133,7 +133,7 @@ def main() -> None:
     print("--- 0. Updating Modified Document DTGs ---")
     update_dtg(REPO_ROOT)
 
-    print("\n--- 1. Rendering In-Place Private Docs ---")
+    print("\n--- 1. Rendering In-Place Private Docs ---") 
     build_docs("vars_piv_secrets.yml", "private", REPO_ROOT)
 
     print("\n--- 2. Building Sanitized Public Repo ---")

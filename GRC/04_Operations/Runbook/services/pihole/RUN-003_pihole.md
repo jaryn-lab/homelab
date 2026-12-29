@@ -5,7 +5,7 @@ category: operations
 status: Active 
 version: 1.0.0
 created: 2026-12-22
-last_reviewed: 2026-12-28
+last_reviewed: 2026-12-29
 tags: [runbook, vm, node-1, pihole, baseline]
 criticality: Tier-1 # Tier-1 (Critical) | Tier-2 (High) | Tier-3 (Low)
 rto: "30m"
@@ -22,7 +22,7 @@ rpo: "24h"
 * **Purpose:** Deploy and harden PI-HOLE across primary DNS nodes.
 * **Runtime & Network Specs:**
   * **Host Baseline:** `Ubuntu Server`
-  * **Primary IP:** `192.168.3.120` (VLAN ID: `3` — Name: `CTRL SRVs` / Zone: `Trusted`)
+  * **Primary IP:** `192.168.1.120` (VLAN ID: `1` — Name: `DMGT` / Zone: `Trusted`)
   * **Internal FQDN:** `https://dns.TESTING.cronos.internal`
   * **Resource Allocation:** TBD
   * **Listening Ports:** `:53/tcp+udp`, `:8080/tcp`
@@ -40,11 +40,11 @@ rpo: "24h"
 
 * **Access & Ingress Control:**
   * **Tailscale ACL Tag:** `TBD` *(Planned: `tag:net` — accessible only by `tag:admin` / `tag:homelab-client`)*
-  * **Exposure Boundary:** Internal LAN (`192.168.3.0/24`) only; **zero WAN ports exposed** on Perimeter-Gateway *(Tailscale mesh TBD)*.
+  * **Exposure Boundary:** Internal LAN (`192.168.1.0/24`) only; **zero WAN ports exposed** on Perimeter-Gateway *(Tailscale mesh TBD)*.
   * **Host Firewall:** Default `deny`; restricted to `:22/tcp` (MGMT) and `:53/tcp+udp`, `:8080/tcp` from authorized VLANs only.
 * **Identity & Secrets Management:**
   * **Authentication:** Host SSH `key-only` *(WebUI Local Admin + MFA / OIDC — **TBD**)*
-  * **Secrets Location:** **TBD** *(Planned: Vaultwarden > `Homelab / CTRL / PI-HOLE` — zero secrets committed to Git)*
+  * **Secrets Location:** **TBD** *(Planned: Vaultwarden > `Homelab / MGMT / PI-HOLE` — zero secrets committed to Git)*
 * **Data Protection & Internal PKI:**
   * **Data Classification:** `Internal Configs` / `Infrastructure State`
   * **Persistent Paths:** `/opt/pihole/etc-pihole`, `/opt/pihole/etc-dnsmasq.d` *(Verify against Docker Compose)*
@@ -61,10 +61,10 @@ rpo: "24h"
 
 ### 3.1 Base OS Prerequisite (`RUN-002`)
 
-* **Target Host:** `vm-net` (`192.168.3.120`)
+* **Target Host:** `vm-net` (`192.168.1.120`)
 * **Checklist:**
   * [ ] Complete `[[RUN-002_Ubuntu_Base]]` (Ubuntu Server baseline & SSH hardening)
-  * [ ] Confirm static IP `192.168.3.120` is active on VLAN `3` (`CTRL SRVs`)
+  * [ ] Confirm static IP `192.168.1.120` is active on VLAN `1` (`DMGT`)
   * [ ] Verify non-root admin `None` has `sudo` and SSH key-only access
   * [ ] Confirm Docker Engine and Docker Compose plugin are active
 
@@ -89,7 +89,7 @@ sudo ss -tulpn | grep :53
 
 ### 3.3 Initial Container Deployment
 
-* **Goal:** Create persistent storage folders and bring up a baseline PI-HOLE container on `192.168.3.120` before applying `.env` or firewall restrictions.
+* **Goal:** Create persistent storage folders and bring up a baseline PI-HOLE container on `192.168.1.120` before applying `.env` or firewall restrictions.
 
 ```bash
 # 1. Create persistent host directories for Pi-hole configs and custom dnsmasq rules
@@ -98,7 +98,7 @@ sudo mkdir -p /opt/pihole/{etc-pihole,etc-dnsmasq.d}
 # 2. Transfer ownership to your non-root admin user so you can edit configs without root
 sudo chown -R None:None /opt/pihole
 
-# 3. Generate a minimal docker-compose.yml bound explicitly to 192.168.3.120
+# 3. Generate a minimal docker-compose.yml bound explicitly to 192.168.1.120
 cat << 'EOF' > /opt/pihole/docker-compose.yml
 services:
   pihole:
@@ -107,9 +107,9 @@ services:
     image: pihole/pihole:2026.12.0
     ports:
       # Bind DNS (TCP/UDP) and WebUI explicitly to host IP so Docker doesn't hijack 0.0.0.0
-      - "192.168.3.120:53:53/tcp"
-      - "192.168.3.120:53:53/udp"
-      - "192.168.3.120:8080:80/tcp"
+      - "192.168.1.120:53:53/tcp"
+      - "192.168.1.120:53:53/udp"
+      - "192.168.1.120:8080:80/tcp"
     environment:
       # Set container timezone for accurate query log timestamps
       TZ: "America/New_York"
@@ -139,7 +139,7 @@ docker ps --filter "name=pihole"
 * **Goal:** Verify volume persistence, configure upstream DNS resolvers, enable Conditional Forwarding for client visibility, and add local `*.TESTING.cronos.internal` records.
 
 1. **Authenticate to WebUI:**
-   * Open `http://192.168.3.120:8080/admin` and sign in using `password!`.
+   * Open `http://192.168.1.120:8080/admin` and sign in using `password!`.
 2. **Verify Host Persistence:**
    * Confirm Pi-hole populated its SQLite database (`pihole-FTL.db`) and config files (`pihole.toml`) inside `/opt/pihole/etc-pihole/` on `vm-net`.
 3. **Configure Upstream DNS & DNSSEC:**
@@ -148,12 +148,12 @@ docker ps --filter "name=pihole"
    * Enable **DNSSEC** validation.
 4. **Enable Conditional Forwarding (Client Hostname Resolution):**
    * Under **Settings -> DNS -> Conditional Forwarding**, enable forwarding so Pi-hole logs real LAN client IPs/hostnames instead of only showing the router:
-     * **Local network in CIDR notation:** `192.168.0.0/16`
-     * **IP address of your DHCP server (router):** `192.168.3.101`
+     * **Local network in CIDR notation:** `['192.168.1.0/24']`
+     * **IP address of your DHCP server (router):** `192.168.1.1`
      * **Local domain name:** `TESTING.cronos.internal`
 5. **Add Local DNS Records:**
    * Navigate to **Local DNS -> DNS Records** and map internal service FQDNs:
-     * `dns.TESTING.cronos.internal` -> `192.168.3.120`
+     * `dns.TESTING.cronos.internal` -> `192.168.1.120`
      * *(Add reverse proxy / internal service A-records as deployed)*
 6. **Update Gravity (Blocklists):**
    * Navigate to **Tools -> Update Gravity** and click **Update** to verify outbound list retrieval succeeds.
@@ -189,9 +189,9 @@ services:
     #   TZ: "America/New_York"                        # Remove after initial install
     #   FTLCONF_webserver_api_password: "password!"   # Remove after initial install
     ports:
-      - "192.168.3.120:53:53/tcp"
-      - "192.168.3.120:53:53/udp"
-      - "192.168.3.120:8080:80/tcp"
+      - "192.168.1.120:53:53/tcp"
+      - "192.168.1.120:53:53/udp"
+      - "192.168.1.120:8080:80/tcp"
     volumes:
       - "./etc-pihole:/etc/pihole"
       - "./etc-dnsmasq.d:/etc/dnsmasq.d"
@@ -211,25 +211,15 @@ docker ps --filter "name=pihole" && docker logs --tail 20 pihole
 
 ### 3.6 Network Hardening (Host Firewall / UFW)
 
-* **Goal:** Lock down host ingress—allow DNS queries (`:53`) only from defined internal VLAN subnets and restrict Admin WebUI access (`:8080`) strictly to `P MGMT` (`192.168.2.0/24`).
+* **Goal:** Lock down host ingress—allow DNS queries (`:53`) only from defined internal VLAN subnets and restrict Admin WebUI access (`:8080`) strictly to `DMGT` (`192.168.1.0/24`).
 
 ```bash
 # 1. Allow DNS queries (TCP & UDP) from authorized internal subnet(s)
-sudo ufw allow from 192.168.1.0/24 to 192.168.3.120 port 53 proto tcp comment 'Pi-hole DNS TCP'
-sudo ufw allow from 192.168.1.0/24 to 192.168.3.120 port 53 proto udp comment 'Pi-hole DNS UDP'
-sudo ufw allow from 192.168.2.0/24 to 192.168.3.120 port 53 proto tcp comment 'Pi-hole DNS TCP'
-sudo ufw allow from 192.168.2.0/24 to 192.168.3.120 port 53 proto udp comment 'Pi-hole DNS UDP'
-sudo ufw allow from 192.168.3.0/24 to 192.168.3.120 port 53 proto tcp comment 'Pi-hole DNS TCP'
-sudo ufw allow from 192.168.3.0/24 to 192.168.3.120 port 53 proto udp comment 'Pi-hole DNS UDP'
-sudo ufw allow from 192.168.4.0/24 to 192.168.3.120 port 53 proto tcp comment 'Pi-hole DNS TCP'
-sudo ufw allow from 192.168.4.0/24 to 192.168.3.120 port 53 proto udp comment 'Pi-hole DNS UDP'
-sudo ufw allow from 192.168.5.0/24 to 192.168.3.120 port 53 proto tcp comment 'Pi-hole DNS TCP'
-sudo ufw allow from 192.168.5.0/24 to 192.168.3.120 port 53 proto udp comment 'Pi-hole DNS UDP'
-sudo ufw allow from 192.168.6.0/24 to 192.168.3.120 port 53 proto tcp comment 'Pi-hole DNS TCP'
-sudo ufw allow from 192.168.6.0/24 to 192.168.3.120 port 53 proto udp comment 'Pi-hole DNS UDP'
+sudo ufw allow from 192.168.1.0/24 to 192.168.1.120 port 53 proto tcp comment 'Pi-hole DNS TCP'
+sudo ufw allow from 192.168.1.0/24 to 192.168.1.120 port 53 proto udp comment 'Pi-hole DNS UDP'
 
-# 2. Restrict Pi-hole Admin WebUI access to 192.168.2.0/24
-sudo ufw allow from 192.168.2.0/24 to 192.168.3.120 port 8080 proto tcp comment 'Pi-hole WebUI Admin'
+# 2. Restrict Pi-hole Admin WebUI access to 192.168.1.0/24
+sudo ufw allow from 192.168.1.0/24 to 192.168.1.120 port 8080 proto tcp comment 'Pi-hole WebUI Admin'
 
 # 3. Reload UFW and verify active numbered rules
 sudo ufw reload && sudo ufw status numbered
@@ -245,44 +235,44 @@ sudo ufw reload && sudo ufw status numbered
 
 ## 5. Post-Build Validation Checklist
 
-**vm-net Host Console (`192.168.3.120`):**
+**vm-net Host Console (`192.168.1.120`):**
 ```bash
 docker ps --filter "name=pihole"
   # Expected: Status "Up" and "(healthy)" on image pihole/pihole:2026.12.0
 sudo ss -tulpn | grep -E ":(53|8080)"
-  # Expected: pihole-FTL bound strictly to 192.168.3.120:53 (TCP/UDP) & 192.168.3.120:8080 (TCP) — NOT 0.0.0.0
+  # Expected: pihole-FTL bound strictly to 192.168.1.120:53 (TCP/UDP) & 192.168.1.120:8080 (TCP) — NOT 0.0.0.0
 stat -c "%a %U:%G %n" /opt/pihole/.env
   # Expected: 600 None:None /opt/pihole/.env
 grep -c "password!" /opt/pihole/docker-compose.yml
   # Expected: 0 (confirms temporary bootstrap secret was removed)
 sudo ufw status numbered
-  # Expected: Status: active (53/tcp+udp ALLOW from 192.168.1.0/24, 192.168.2.0/24, 192.168.3.0/24, 192.168.4.0/24, 192.168.5.0/24, 192.168.6.0/24; 8080/tcp ALLOW strictly from 192.168.2.0/24)
-dig @192.168.3.120 -p 53 quad9.net +short
+  # Expected: Status: active (53/tcp+udp ALLOW from 192.168.1.0/24; 8080/tcp ALLOW strictly from 192.168.1.0/24)
+dig @192.168.1.120 -p 53 quad9.net +short
   # Expected: Valid external IP returned (confirms upstream DNS & DNSSEC working)
-dig @192.168.3.120 -p 53 doubleclick.net +short
+dig @192.168.1.120 -p 53 doubleclick.net +short
   # Expected: 0.0.0.0 (confirms Gravity ad-blocking sinkhole active)
-dig @192.168.3.120 -p 53 dns.TESTING.cronos.internal +short
-  # Expected: 192.168.3.120 (confirms local internal DNS record resolution)
+dig @192.168.1.120 -p 53 dns.TESTING.cronos.internal +short
+  # Expected: 192.168.1.120 (confirms local internal DNS record resolution)
 ```
 
-**Management Workstation (`P MGMT` — `192.168.2.0/24`):**
+**Management Workstation (`DMGT` — `192.168.1.0/24`):**
 ```bash
-dig @192.168.3.120 -p 53 quad9.net +short
+dig @192.168.1.120 -p 53 quad9.net +short
   # Expected: Valid external IP returned (confirms LAN DNS ingress through UFW)
-curl -I -s http://192.168.3.120:8080/admin/ | head -n 1
+curl -I -s http://192.168.1.120:8080/admin/ | head -n 1
   # Expected: HTTP/1.1 200 OK or 302 Found (confirms WebUI reachable from MGMT VLAN)
 ```
 
 * [ ] Export initial Pi-hole **Teleporter** backup archive (`Settings -> Teleporter`) and store offline
 * [ ] Backup `/opt/pihole/docker-compose.yml` & `/opt/pihole/etc-dnsmasq.d/`
-* [ ] Record and update `GRC-000` & `[[WS-002_Edge_Services]]` with active service IP (`192.168.3.120`) and version (`2026.12.0`)
+* [ ] Record and update `GRC-000` & `[[WS-002_Edge_Services]]` with active service IP (`192.168.1.120`) and version (`2026.12.0`)
 
 ---
 
 ## 6. Remediation Playbooks
 
 * **Scenario A — Pi-hole Container Unresponsive / DNS Resolution Failure:**
-  1. Inspect container status and recent FTL logs on `vm-net` (`192.168.3.120`):
+  1. Inspect container status and recent FTL logs on `vm-net` (`192.168.1.120`):
      ```bash
      # Check container health and inspect last 30 log lines for FTL/config errors
      docker ps -a --filter "name=pihole" && docker logs --tail 30 pihole
@@ -320,7 +310,7 @@ curl -I -s http://192.168.3.120:8080/admin/ | head -n 1
      # Test external and internal DNS resolution against failover resolver
      dig @192.168.3.120 quad9.net +short
      ```
-  2. If primary (`192.168.3.120`) will remain offline beyond RTO (`30m`), promote failover resolver (`192.168.3.120`) to Primary DNS in router DHCP settings (`192.168.3.101`) until `vm-net` is restored.
+  2. If primary (`192.168.1.120`) will remain offline beyond RTO (`30m`), promote failover resolver (`192.168.3.120`) to Primary DNS in router DHCP settings (`192.168.1.1`) until `vm-net` is restored.
 
 ---
 

@@ -23,6 +23,7 @@ import yaml
 SCRIPT_DIR = Path(__file__).resolve().parent
 WORKBOOK_PATH = SCRIPT_DIR / "var_secrets.xlsx"
 GLOBAL_VARS_PATH = SCRIPT_DIR / "var_global_secrets.yml"
+IS_SEGMENTED = False
 
 OUTPUT_TARGETS = {
     "piv": SCRIPT_DIR / "vars_piv_secrets.yml",
@@ -34,6 +35,13 @@ TABLE_CONFIG = {
     "host": {"table": "tbl_host", "pk": "hostname"},
     "guest": {"table": "tbl_guest", "pk": "hostname"},
     "service": {"table": "tbl_service", "pk": "service"},
+}
+
+TABLE_CONFIG_FLAT = {
+    "vlan": {"table": "tbl_vlan_flat", "pk": "id"},
+    "host": {"table": "tbl_host_flat", "pk": "hostname"},
+    "guest": {"table": "tbl_guest_flat", "pk": "hostname"},
+    "service": {"table": "tbl_service_flat", "pk": "service"},
 }
 
 SECTION_HEADERS = {
@@ -125,7 +133,7 @@ def normalize_parents(raw_parents: Any) -> list[str]:
         return []
     return [item.strip().lower() for item in raw_parents.split(",") if item.strip()]
 
-def parse_and_validate_slice(raw_tables: dict[str, list[dict[str, Any]]], env_type: str) -> dict[str, dict[Any, dict[str, Any]]]:
+def parse_and_validate_slice(raw_tables: dict[str, list[dict[str, Any]]], env_type: str, tc: dict[str, dict[str, str]]) -> dict[str, dict[Any, dict[str, Any]]]:
     """Filter rows by env_type ('piv'/'pub'), enforce schema rules, and check FKs."""
     errors: list[str] = []
     parsed: dict[str, dict[Any, dict[str, Any]]] = {"vlans": {}, "node": {}, "guest": {}, "services": {}}
@@ -133,7 +141,7 @@ def parse_and_validate_slice(raw_tables: dict[str, list[dict[str, Any]]], env_ty
     # 1. Filter and key each table by primary key
     table_map = {"vlan": "vlans", "host": "node", "guest": "guest", "service": "services"}
     for key, out_key in table_map.items():
-        pk_field = TABLE_CONFIG[key]["pk"]
+        pk_field = tc[key]["pk"]
         print(f"key: {key}, pk: {pk_field}")
         slice_rows = [r for r in raw_tables[key] if str(r.get("type", "")).strip().lower() == env_type]
         #print(slice_rows)
@@ -296,16 +304,19 @@ def export_vars() -> None:
         global_vars = yaml.safe_load(GLOBAL_VARS_PATH.read_text(encoding="utf-8")) or {}
 
     wb = openpyxl.load_workbook(WORKBOOK_PATH, data_only=True)
+
+    tc = TABLE_CONFIG if IS_SEGMENTED else TABLE_CONFIG_FLAT
+    
     raw_tables = {
         key: read_excel_table(wb, key, cfg["table"])
-        for key, cfg in TABLE_CONFIG.items()
+        for key, cfg in tc.items()
     }
     wb.close()
     #print(raw_tables)
 
     for env_type, out_path in OUTPUT_TARGETS.items():
         print("env: ", env_type)
-        env_data = parse_and_validate_slice(raw_tables, env_type)
+        env_data = parse_and_validate_slice(raw_tables, env_type, tc)
         merged = deep_merge(global_vars, env_data, env_type)
 
         lines = [

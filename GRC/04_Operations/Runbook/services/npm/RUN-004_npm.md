@@ -5,7 +5,7 @@ category: operations
 status: Active
 version: 1.0.0
 created: 2026-12-22
-last_reviewed: 2026-12-28
+last_reviewed: 2026-12-29
 tags: [runbook, vm, ['pve-node'], npm, reverse-proxy, baseline]
 criticality: Tier-1 # Tier-1 (Critical) | Tier-2 (High) | Tier-3 (Low)
 rto: "30m"
@@ -22,7 +22,7 @@ rpo: "24h"
 * **Purpose:** Deploy and harden NPM as the internal reverse proxy and TLS termination gateway for `*.TESTING.cronos.internal` services.
 * **Runtime & Network Specs:**
   * **Host Baseline:** `Ubuntu Server`
-  * **Primary IP:** `192.168.3.120` (VLAN ID: `3` — Name: `CTRL SRVs` / Zone: `Trusted`)
+  * **Primary IP:** `192.168.1.120` (VLAN ID: `1` — Name: `DMGT` / Zone: `Trusted`)
   * **Internal FQDN:** `https://None.TESTING.cronos.internal`
   * **Resource Allocation:** TBD
   * **Listening Ports:** `:80/tcp`, `:443/tcp`, `:81/tcp` *(Admin restricted to MGMT)*
@@ -40,11 +40,11 @@ rpo: "24h"
 
 * **Access & Ingress Control:**
   * **Tailscale ACL Tag:** `TBD` *(Planned: `tag:net` — accessible only by `tag:admin` / `tag:homelab-client`)*
-  * **Exposure Boundary:** Internal LAN (`192.168.3.0/24`) only; **zero WAN ports exposed** on Perimeter-Gateway *(Tailscale mesh TBD)*.
-  * **Host Firewall:** Default `deny`; `:80/tcp` & `:443/tcp` allowed from authorized VLANs; `:81/tcp` restricted strictly to `P MGMT` (`192.168.2.0/24`).
+  * **Exposure Boundary:** Internal LAN (`192.168.1.0/24`) only; **zero WAN ports exposed** on Perimeter-Gateway *(Tailscale mesh TBD)*.
+  * **Host Firewall:** Default `deny`; `:80/tcp` & `:443/tcp` allowed from authorized VLANs; `:81/tcp` restricted strictly to `DMGT` (`192.168.1.0/24`).
 * **Identity & Secrets Management:**
   * **Authentication:** Host SSH `key-only` *(NPM Admin UI Local Account — OIDC/SSO **TBD**)*
-  * **Secrets Location:** **TBD** *(Planned: Vaultwarden > `Homelab / CTRL / NPM` — zero secrets committed to Git)*
+  * **Secrets Location:** **TBD** *(Planned: Vaultwarden > `Homelab / MGMT / NPM` — zero secrets committed to Git)*
 * **Data Protection & Internal PKI:**
   * **Data Classification:** `Internal Configs` / `TLS Private Keys & Proxy Hosts`
   * **Persistent Paths:** `/opt/npm/data`, `/opt/npm/letsencrypt`
@@ -61,17 +61,17 @@ rpo: "24h"
 
 ### 3.1 Base OS Prerequisite (`RUN-002`)
 
-* **Target Host:** `vm-net` (`192.168.3.120`)
+* **Target Host:** `vm-net` (`192.168.1.120`)
 * **Checklist:**
   * [ ] Complete `[[RUN-002_Ubuntu_Base]]` (Ubuntu Server baseline & SSH hardening)
-  * [ ] Confirm static IP `192.168.3.120` is active on VLAN `3` (`CTRL SRVs`)
+  * [ ] Confirm static IP `192.168.1.120` is active on VLAN `1` (`DMGT`)
   * [ ] Verify non-root admin `None` has `sudo` and SSH key-only access
   * [ ] Confirm Docker Engine and Docker Compose plugin are active
   * [ ] Verify ports `:80`, `:443`, and `:81` are unoccupied (`sudo ss -tulpn | grep -E ":(80|443|81)"`)
 
 ### 3.2 Initial Container Deployment
 
-* **Goal:** Create persistent storage folders and bring up a version-pinned NPM container (`jc21/nginx-proxy-manager:443`) bound explicitly to `192.168.3.120`.
+* **Goal:** Create persistent storage folders and bring up a version-pinned NPM container (`jc21/nginx-proxy-manager:443`) bound explicitly to `192.168.1.120`.
 
 ```bash
 # 1. Create persistent host directories for NPM SQLite database, proxy configs, and SSL certs
@@ -87,10 +87,10 @@ services:
     container_name: npm
     image: jc21/nginx-proxy-manager:443
     ports:
-      # Bind HTTP, HTTPS, and Admin UI explicitly to 192.168.3.120 so Docker doesn't hijack 0.0.0.0
-      - "192.168.3.120:80:80"
-      - "192.168.3.120:443:443"
-      - "192.168.3.120:81:81"
+      # Bind HTTP, HTTPS, and Admin UI explicitly to 192.168.1.120 so Docker doesn't hijack 0.0.0.0
+      - "192.168.1.120:80:80"
+      - "192.168.1.120:443:443"
+      - "192.168.1.120:81:81"
     environment:
       # Set container timezone for accurate proxy access/error log timestamps
       TZ: "America/New_York"
@@ -115,19 +115,19 @@ docker ps --filter "name=npm"
 * **Goal:** Replace default bootstrap credentials, map `*.TESTING.cronos.internal` in Pi-hole (`[[RUN-003_Pi-hole]]`), and configure NPM's first self-hosted proxy route.
 
 1. **Authenticate & Rotate Default Admin Credentials:**
-   * Open `http://192.168.3.120:81` from `P MGMT` (`192.168.2.0/24`).
+   * Open `http://192.168.1.120:81` from `DMGT` (`192.168.1.0/24`).
    * Sign in with default bootstrap credentials (`admin@example.com` / `changeme`).
    * Immediately update **Name**, **Email**, and set a strong **Admin Password** *(record offline until Vaultwarden is deployed)*.
 2. **Verify Host Persistence:**
    * Confirm NPM populated `database.sqlite`, `nginx/`, and `logs/` inside `/opt/npm/data/` on `vm-net`.
 3. **Add Local DNS Records in Pi-hole (`[[RUN-003_Pi-hole]]`):**
-   * In Pi-hole WebUI (**Local DNS -> DNS Records**), add A-records pointing to `192.168.3.120`:
-     * `None.TESTING.cronos.internal` -> `192.168.3.120`
-     * `dns.TESTING.cronos.internal` -> `192.168.3.120`
+   * In Pi-hole WebUI (**Local DNS -> DNS Records**), add A-records pointing to `192.168.1.120`:
+     * `None.TESTING.cronos.internal` -> `192.168.1.120`
+     * `dns.TESTING.cronos.internal` -> `192.168.1.120`
 4. **Create Proxy Hosts (NPM & Pi-hole):**
    * Under **Hosts -> Proxy Hosts -> Add Proxy Host**:
-     * **NPM Admin:** `None.TESTING.cronos.internal` -> Forward `http` / `192.168.3.120` / `81` (enable **Block Common Exploits**).
-     * **Pi-hole WebUI:** `dns.TESTING.cronos.internal` -> Forward `http` / `vm-net` (`192.168.3.120`) / `8080` (enable **Block Common Exploits**).
+     * **NPM Admin:** `None.TESTING.cronos.internal` -> Forward `http` / `192.168.1.120` / `81` (enable **Block Common Exploits**).
+     * **Pi-hole WebUI:** `dns.TESTING.cronos.internal` -> Forward `http` / `vm-net` (`192.168.1.120`) / `8080` (enable **Block Common Exploits**).
 
 ### 3.4 Secrets & Config Hardening
 
@@ -153,9 +153,9 @@ services:
     env_file:
       - .env
     ports:
-      - "192.168.3.120:80:80"
-      - "192.168.3.120:443:443"
-      - "192.168.3.120:81:81"
+      - "192.168.1.120:80:80"
+      - "192.168.1.120:443:443"
+      - "192.168.1.120:81:81"
     volumes:
       - "./data:/data"
       - "./letsencrypt:/etc/letsencrypt"
@@ -168,25 +168,15 @@ cd /opt/npm && docker compose up -d --force-recreate && docker logs --tail 20 np
 
 ### 3.5 Network Hardening (Host Firewall / UFW)
 
-* **Goal:** Allow HTTP/HTTPS proxy traffic (`:80`, `:443`) from defined internal VLANs while locking Admin port `:81` strictly to `P MGMT` (`192.168.2.0/24`).
+* **Goal:** Allow HTTP/HTTPS proxy traffic (`:80`, `:443`) from defined internal VLANs while locking Admin port `:81` strictly to `DMGT` (`192.168.1.0/24`).
 
 ```bash
 # 1. Allow HTTP (:80) and HTTPS (:443) proxy traffic from authorized subnet(s)
-sudo ufw allow from 192.168.1.0/24 to 192.168.3.120 port 80 proto tcp comment 'NPM HTTP'
-sudo ufw allow from 192.168.1.0/24 to 192.168.3.120 port 443 proto tcp comment 'NPM HTTPS'
-sudo ufw allow from 192.168.2.0/24 to 192.168.3.120 port 80 proto tcp comment 'NPM HTTP'
-sudo ufw allow from 192.168.2.0/24 to 192.168.3.120 port 443 proto tcp comment 'NPM HTTPS'
-sudo ufw allow from 192.168.3.0/24 to 192.168.3.120 port 80 proto tcp comment 'NPM HTTP'
-sudo ufw allow from 192.168.3.0/24 to 192.168.3.120 port 443 proto tcp comment 'NPM HTTPS'
-sudo ufw allow from 192.168.4.0/24 to 192.168.3.120 port 80 proto tcp comment 'NPM HTTP'
-sudo ufw allow from 192.168.4.0/24 to 192.168.3.120 port 443 proto tcp comment 'NPM HTTPS'
-sudo ufw allow from 192.168.5.0/24 to 192.168.3.120 port 80 proto tcp comment 'NPM HTTP'
-sudo ufw allow from 192.168.5.0/24 to 192.168.3.120 port 443 proto tcp comment 'NPM HTTPS'
-sudo ufw allow from 192.168.6.0/24 to 192.168.3.120 port 80 proto tcp comment 'NPM HTTP'
-sudo ufw allow from 192.168.6.0/24 to 192.168.3.120 port 443 proto tcp comment 'NPM HTTPS'
+sudo ufw allow from 192.168.1.0/24 to 192.168.1.120 port 80 proto tcp comment 'NPM HTTP'
+sudo ufw allow from 192.168.1.0/24 to 192.168.1.120 port 443 proto tcp comment 'NPM HTTPS'
 
-# 2. Restrict NPM Admin UI (:81) to 192.168.2.0/24
-sudo ufw allow from 192.168.2.0/24 to 192.168.3.120 port 81 proto tcp comment 'NPM Admin UI'
+# 2. Restrict NPM Admin UI (:81) to 192.168.1.0/24
+sudo ufw allow from 192.168.1.0/24 to 192.168.1.120 port 81 proto tcp comment 'NPM Admin UI'
 
 # 3. Reload UFW and verify active numbered rules
 sudo ufw reload && sudo ufw status numbered
@@ -203,19 +193,19 @@ sudo ufw reload && sudo ufw status numbered
 
 ## 5. Post-Build Validation Checklist
 
-**vm-net Host Console (`192.168.3.120`):**
+**vm-net Host Console (`192.168.1.120`):**
 ```bash
 docker ps --filter "name=npm"
   # Expected: Status "Up" on image jc21/nginx-proxy-manager:443
 sudo ss -tulpn | grep -E ":(80|443|81)"
-  # Expected: nginx bound strictly to 192.168.3.120:80, :443, & :81 — NOT 0.0.0.0
+  # Expected: nginx bound strictly to 192.168.1.120:80, :443, & :81 — NOT 0.0.0.0
 stat -c "%a %U:%G %n" /opt/npm/.env /opt/npm/data /opt/npm/letsencrypt
   # Expected: 600 on .env; 700 on data & letsencrypt owned by None:None
 sudo ufw status numbered
-  # Expected: Status: active (80 & 443 ALLOW from internal VLANs; 81 ALLOW strictly from 192.168.2.0/24)
+  # Expected: Status: active (80 & 443 ALLOW from internal VLANs; 81 ALLOW strictly from 192.168.1.0/24)
 ```
 
-**Management Workstation (`P MGMT` — `192.168.2.0/24`):**
+**Management Workstation (`DMGT` — `192.168.1.0/24`):**
 ```bash
 curl -I -s http://None.TESTING.cronos.internal | head -n 1
   # Expected: HTTP/1.1 200 OK or 302 Found (confirms Pi-hole DNS + NPM proxy host routing end-to-end)
@@ -225,14 +215,14 @@ curl -I -s http://dns.TESTING.cronos.internal/admin/ | head -n 1
 
 * [ ] Verify `admin@example.com` default login is disabled/replaced
 * [ ] Create offline backup archive of `/opt/npm/data/database.sqlite`, `/opt/npm/data/nginx/`, and `/opt/npm/docker-compose.yml`
-* [ ] Record and update `GRC-000` & `[[WS-002_Edge_Services]]` with active service IP (`192.168.3.120`) and version (`443`)
+* [ ] Record and update `GRC-000` & `[[WS-002_Edge_Services]]` with active service IP (`192.168.1.120`) and version (`443`)
 
 ---
 
 ## 6. Remediation Playbooks
 
 * **Scenario A — Reverse Proxy 502 Bad Gateway on Upstream Service:**
-  1. Verify the target upstream container/service is running and reachable from `vm-net` (`192.168.3.120`):
+  1. Verify the target upstream container/service is running and reachable from `vm-net` (`192.168.1.120`):
      ```bash
      # Test direct connectivity from NPM host to upstream backend IP:port
      curl -I -s http://<upstream-ip>:<upstream-port> | head -n 1
@@ -250,12 +240,12 @@ curl -I -s http://dns.TESTING.cronos.internal/admin/ | head -n 1
   2. Stop conflicting web daemon (e.g., `apache2` or host `nginx`) or recreate container (`cd /opt/npm && docker compose up -d --force-recreate`) → validate via **Section 5**.
 
 * **Scenario C — Locked Out of NPM Admin UI (`:81`) or Misconfigured Proxy Host:**
-  1. Connect via SSH (`ssh None@192.168.3.120`), temporarily allow `:81` from `192.168.2.0/24` in UFW if blocked, and inspect generated Nginx configs:
+  1. Connect via SSH (`ssh None@192.168.1.120`), temporarily allow `:81` from `192.168.1.0/24` in UFW if blocked, and inspect generated Nginx configs:
      ```bash
-     sudo ufw allow from 192.168.2.0/24 to 192.168.3.120 port 81 proto tcp
+     sudo ufw allow from 192.168.1.0/24 to 192.168.1.120 port 81 proto tcp
      ls -la /opt/npm/data/nginx/proxy_host/
      ```
-  2. Fix or disable the broken proxy host in NPM WebUI (`http://192.168.3.120:81`) → validate via **Section 5**.
+  2. Fix or disable the broken proxy host in NPM WebUI (`http://192.168.1.120:81`) → validate via **Section 5**.
 
 * **Scenario D — Primary Proxy Node Outage / Failover Cutover:**
   1. Confirm secondary NPM instance (`TBD`) is up and holding synced `/opt/npm/data` configs.
