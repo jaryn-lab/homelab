@@ -106,6 +106,12 @@ ssh {admin-user}@192.168.{vlan}.Y
 whoami && sudo whoami      # Expected: {admin-user} | root
 ```
 
+**Web UI Permissions for Non-Root Admin (`@pam`):**
+  - Creating a Linux `sudo` user via CLI (`adduser` / `usermod -aG sudo`) grants SSH/CLI access only; Web UI access must be explicitly mapped:
+    1. Log in as `root@pam` in Web UI.
+    2. **Datacenter → Permissions → Users → Add:** Create `{admin-user}` under the `pam` realm (binds to Linux user credentials).
+    3. **Datacenter → Permissions → Add → User Permission:** Select Path `/`, User `{admin-user}@pam`, and Role `Administrator`.
+
 ### 3.5 SSH Harden 
 > **Close all shell instances, and log back in as {admin-user}**
 
@@ -167,14 +173,21 @@ sudo ss -tulpn | grep -v "127.0.0.1" | grep -v "\[::1\]"
 ## 5. Post-Build Validation Checklist
 **Proxmox WebUI / Terminal Console:**
 ```bash
+# Identify all open ports (loopback + external)
+sudo ss -tulpn   # Expected: ports 323, 22, 85, 25, 8006, 3128
+
+# Identify active running services 
+systemctl list-units --type=service --state=running
+  # Expected: 29 loaded units listed
+
 sudo pve-firewall status                               
   # Expected: Status: enabled/running
-sudo sshd -T | grep -E "permitrootlogin|passwordauthentication" 
-  # Expected: both set to "prohibit-password | no"
-sudo ss -tulpn                                         
-  # Audit listening ports (sshd :22, pveproxy :8006)
-sudo systemctl is-active unattended-upgrades ssh
-  # Expected: active
+sudo sshd -T | grep -E "permitrootlogin|passwordauthentication|maxauthtries|addressfamily"
+  # Expected: without-password | no | 3 | inet
+
+sudo ss -tulpn | grep -v "127.0.0.1" | grep -v "\[::1\]"                                        
+  # Expected: listening ports (sshd :22, pveproxy :8006, spiceproxy :3128)
+
 pveversion                                              
   # Record exact Proxmox VE kernel & version in WS-001
 ```
@@ -310,6 +323,12 @@ ssh {admin-user}@192.168.{vlan}.Y
 whoami                          # Expected: {admin-user}
 sudo whoami                     # Expected: root
 ```
+
+**Web UI Permissions for Non-Root Admin (`@pam`):**
+  - Creating a Linux `sudo` user via CLI (`adduser` / `usermod -aG sudo`) grants SSH/CLI access only; Web UI access must be explicitly mapped:
+    1. Log in as `root@pam` in Web UI.
+    2. **Datacenter → Permissions → Users → Add:** Create `{admin-user}` under the `pam` realm (binds to Linux user credentials).
+    3. **Datacenter → Permissions → Add → User Permission:** Select Path `/`, User `{admin-user}@pam`, and Role `Administrator`.
 
 ### 8.5 SSH Harden 
 > **Close all shell instances, and log back in as {admin-user}**
