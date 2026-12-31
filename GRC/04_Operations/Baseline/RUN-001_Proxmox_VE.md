@@ -3,9 +3,9 @@ doc_id: RUN-001
 title: "Proxmox VE Bare-Metal Installation & Host Hardening Runbook"
 category: operations
 status: Active 
-version: 1.0.0
+version: 2.0.0
 created: 2026-12-01
-last_reviewed: 2026-12-03
+last_reviewed: 2026-12-30
 tags: [runbook, proxmox, hardening, node-1, node-2]
 criticality: Tier-1 # Tier-1 (Critical) | Tier-2 (High) | Tier-3 (Low)
 rto: "30m"
@@ -61,10 +61,10 @@ rpo: "24h"
 
 ### 3.1 Health Verification
 Confirm Pre-install BIOS / UEFI Checklist
-* [ ] **Virtualization:** Enable `Intel VT-x` and `VT-d` (`AMD-V` / `IOMMU`)
-* [ ] Secure Boot: Set to `Disable` (prevents unsigned kernel module/bootloader blocks)
-* [ ] **Power Recovery:** Set **Restore on AC Power Loss** to `Power On`
-* [ ] **Boot Order:** Set USB / Ventoy drive first for installation
+* [x] **Virtualization:** Enable `Intel VT-x` and `VT-d` (`AMD-V` / `IOMMU`)
+* [x] Secure Boot: Set to `Disable` (prevents unsigned kernel module/bootloader blocks)
+* [x] **Power Recovery:** Set **Restore on AC Power Loss** to `Power On`
+* [x] **Boot Order:** Set USB / Ventoy drive first for installation
 
 ### 3.2 Installer Wizard Settings
 
@@ -82,11 +82,12 @@ Confirm Pre-install BIOS / UEFI Checklist
 * Point your browser to the IP address given during the installation and port 8006, for example: `https://192.168.{vlan}.Y:8006`
 * Log in using the root (realm PAM) username and the password chosen during installation.
 * Set up one of the public, less tested package repositories to get updates for security fixes, bug fixes, and new features *(if you have a subscription key, upload those instead)*.
-* Check for updates: **`Updates`** => **`Refresh`** => **`Upgrade`**
+  * **Hostname** --> **Updates** --> **Repositories** --> **Disable** --> `pve-enterprise` 
+  * **Hostname** --> **Updates** --> **Repositories** --> **Add** --> `pve-no-subscrition`
+  * `debian` sources should be listed: `trixie trixie-updates` & `trixie-security`
 * Check the IP configuration and hostname.
-* Check the timezone.
-* Check your Firewall settings: `disable` for now.
-* Enable via `CLI` unattended security updates (`unattended-upgrades`) for Debian security patches
+* Check your Firewall settings.
+* Disable Web UI subscription nag (re-run after major proxmox-widget-toolkit updates)
 
 #### via CLI (Console or SSH): See Section 8
 
@@ -122,12 +123,14 @@ ssh -i ~/.ssh/id_ed25519_{id} {admin-user}@192.168.{vlan}.Y
 *(Linux key copy & ~/.ssh/config shorthand => see **Section 8.5**)*
 
 **Re-configure `sshd_config`:**
-```bash 
-sudo cp /etc/ssh/sshd_config /etc/ssh/sshd_config.bak 
-sudo nano /etc/ssh/sshd_config                          
-      # PermitRootLogin prohibit-password               
-      # PasswordAuthentication no 
-      # MaxAuthTries 3
+```bash
+sudo tee /etc/ssh/sshd_config.d/00-ssh-baseline.conf > /dev/null <<'EOF'                          
+PermitRootLogin prohibit-password         # Allows Proxmox Cluster to ssh w/root              
+PasswordAuthentication no 
+MaxAuthTries 3
+AddressFamily inet                        # Only IPv4
+EOF
+
 sudo sshd -t && sudo systemctl reload ssh 
 ```
 
@@ -141,8 +144,19 @@ sudo sshd -t && sudo systemctl reload ssh
   - Set **Firewall**: `yes`
   - Set **Input Policy:** `DROP`
   - Set **Output Policy:** `ACCEPT`
-
 ---
+
+### 3.7 Internal v External Services
+With `pve-firewall` rules enabled, external network access is restricted to ports `22` (sshd) and `8006` (pveproxy). 
+`spiceproxy.service` is an integral Proxmox hypervisor daemon bound to port `3128`; however, `pve-firewall` default `drop` input policy blocks all external connections to it. 
+
+* **Disable non-applicable services and Verify remaining non-loopback Ports:** *127.0.0.1 & [::1] are loopback*
+```bash
+# Disable non-applicable services and Verify remaining non-loopback Ports - 127.0.0.1 & [::1] are loopback
+sudo systemctl disable --now multipathd.service nfs-blkmap.service pve-ha-crm.service pve-ha-lrm.service rpcbind.service rpcbind.socket zfs-zed.service
+sudo ss -tulpn | grep -v "127.0.0.1" | grep -v "\[::1\]"
+  # Expected: ports 22, 8006, 3128
+```
 
 ## 4. Guest Lifecycle Smoke Test (LXC & VM)
 
@@ -216,6 +230,7 @@ ssh -i ~/.ssh/id_ed25519_{id} {admin-user}@192.168.{vlan}.Y
 
 | Date | Version | Change / Audit Summary | Backup Verified? |
 | :--- | :--- | :--- | :---: |
+| 2026-12-30 | `2.0.0` | Verified Runbook - `WS-001` complete | Yes |
 | 2026-12-03 | `1.0.0` | Initial runbook drafted post-`WS-001` validation | No |
 
 ---
@@ -237,29 +252,48 @@ ssh -i ~/.ssh/id_ed25519_{id} {admin-user}@192.168.{vlan}.Y
 * Point your browser to the IP address given during the installation and port 8006, for example: `https://192.168.{vlan}.Y:8006`
 * Log in using the root (realm PAM) username and the password chosen during installation.
 * Set up one of the public, less tested package repositories to get updates for security fixes, bug fixes, and new features *(if you have a subscription key, upload those instead)*.
+  * **Hostname** --> **Updates** --> **Repositories** --> **Disable** --> `pve-enterprise` 
+  * **Hostname** --> **Updates** --> **Repositories** --> **Add** --> `pve-no-subscrition`
+  * `debian` sources should be listed: `trixie trixie-updates` & `trixie-security`
 * Check the IP configuration and hostname.
-* Check the timezone.
 * Check your Firewall settings.
-* Enable via `CLI` unattended security updates (`unattended-upgrades`) for Debian security patches
+* Disable Web UI subscription nag (re-run after major proxmox-widget-toolkit updates)
 
-#### via CLI (Console or SSH):
+#### via CLI (Console or SSH)
 ```bash
-# 1. Disable paid Enterprise PVE repo (prevents 401 Unauthorized apt errors)
-sed -i 's/^deb/#deb/' /etc/apt/sources.list.d/pve-enterprise.list
+# 1. Disable paid Enterprise PVE & Ceph repos (prevents 401 Unauthorized apt errors)
+[ -f /etc/apt/sources.list.d/pve-enterprise.sources ] && echo "Enabled: false" >> /etc/apt/sources.list.d/pve-enterprise.sources
+[ -f /etc/apt/sources.list.d/ceph.sources ] && echo "Enabled: false" >> /etc/apt/sources.list.d/ceph.sources
 
-# 2. Disable paid Enterprise Ceph repo (if present on Proxmox 8+)
-[ -f /etc/apt/sources.list.d/ceph.list ] && sed -i 's/^deb/#deb/' /etc/apt/sources.list.d/ceph.list
+# 2. Configure standard Debian repositories (DEB822 .sources format)
+cat <<EOF > /etc/apt/sources.list.d/debian.sources
+Types: deb
+URIs: http://deb.debian.org/debian
+Suites: trixie trixie-updates
+Components: main contrib non-free-firmware
+Signed-By: /usr/share/keyrings/debian-archive-keyring.gpg
 
-# 3. Enable free No-Subscription PVE repo (uses Debian bookworm/trixie codename dynamically)
-echo "deb http://proxmox.com $(. /etc/os-release && echo $VERSION_CODENAME) pve-no-subscription" \
-> /etc/apt/sources.list.d/pve-no-subscription.list
+Types: deb
+URIs: http://security.debian.org/debian-security
+Suites: trixie-security
+Components: main contrib non-free-firmware
+Signed-By: /usr/share/keyrings/debian-archive-keyring.gpg
+EOF
 
+# 3. Enable free No-Subscription PVE repo
+cat <<EOF > /etc/apt/sources.list.d/pve-no-subscription.sources
+Types: deb
+URIs: http://download.proxmox.com/debian/pve
+Suites: trixie
+Components: pve-no-subscription
+Signed-By: /usr/share/keyrings/proxmox-archive-keyring.gpg
+EOF
 
-# 4. Update package lists, upgrade system, and set timezone
-apt install -y unattended-upgrades
-DEBIAN_FRONTEND=noninteractive dpkg-reconfigure -plow unattended-upgrades
+# 4. Update package lists, upgrade system, configure unattended-upgrades, and set timezone
 apt update && apt full-upgrade -y
-timedatectl set-timezone {TIMEZONE}
+
+# 5. Disable Web UI subscription nag (re-run after major proxmox-widget-toolkit updates)
+sed -i '/.*data\.status.*active/{s/!//; s/active/NoMoreNagging/}' /usr/share/javascript/proxmox-widget-toolkit/proxmoxlib.js && systemctl restart pveproxy
 ```
 
 ### 8.4 Non-Root Admin 
@@ -337,15 +371,20 @@ ssh {id}
 ``` 
 
 **Re-configure `sshd_config`:**
-```bash 
-# login as {admin-user} on Proxmox VE
-sudo cp /etc/ssh/sshd_config /etc/ssh/sshd_config.bak   # Backup default SSH Config 
-sudo nano /etc/ssh/sshd_config                          
-      # PermitRootLogin prohibit-password               # Allows Proxmox Cluster to SSH w/ Root 
-      # PasswordAuthentication no 
-      # MaxAuthTries 3
-sudo sshd -t                                            # Validate syntax
-sudo systemctl reload ssh                               # Reload ssh w/o dropping active session
+```bash
+# Create baseline SSH drop-in config (logged in as {admin-user} on Proxmox VE)
+sudo tee /etc/ssh/sshd_config.d/00-ssh-baseline.conf > /dev/null << 'EOF'
+PermitRootLogin prohibit-password       # Allows Proxmox Cluster to ssh w/ root (set to 'no' on standalone nodes)
+PasswordAuthentication no
+MaxAuthTries 3
+AddressFamily inet                      # Only IPv4
+EOF
+
+# Validate syntax, verify active settings, and reload SSH
+sudo sshd -t
+sudo sshd -T | grep -E "permitrootlogin|passwordauthentication|maxauthtries|addressfamily"
+sudo systemctl reload ssh
+
 ```
 
 ### 8.6 Native Firewall `pve-firewall`
@@ -358,19 +397,77 @@ sudo systemctl reload ssh                               # Reload ssh w/o droppin
 * **Datacenter** ===> **Firewall** ===> **Add(Security Ruled):**
   - **SSH:** Direction `in` | Action `ACCEPT` | Protocol `tcp` | Dest. Port `:22` | Source `192.168.{vlan}.0/24`
   - **Web UI:** Direction `in` | Action `ACCEPT` | Protocol `tcp` | Dest. Port `:8006` | Source `192.168.{vlan}.0/24`
----
 
+### 8.7 Internal v External Services
+
+With `pve-firewall` rules enabled, external network access is restricted to ports `22` (sshd) and `8006` (pveproxy). 
+`spiceproxy.service` is an integral Proxmox hypervisor daemon bound to port `3128`; however, `pve-firewall` default `drop` input policy blocks all external connections to it. 
+
+* **Verify open ports and active services:**
+```bash
+# Identify all open ports (loopback + external)
+sudo ss -tulpn   # Expected: ports 111, 323, 22, 85, 25, 8006, 3128
+
+# Identify active running services 
+sudo systemctl list-units --type=service --state=running
+  # Expected: 35 loaded units listed -- *See table below to explain the services*
+
+# Disable non-applicable services and Verify remaining non-loopback Ports - 127.0.0.1 & [::1] are loopback
+sudo systemctl disable --now multipathd.service nfs-blkmap.service pve-ha-crm.service pve-ha-lrm.service rpcbind.service rpcbind.socket zfs-zed.service
+sudo ss -tulpn | grep -v "127.0.0.1" | grep -v "\[::1\]"
+  # Expected: ports 22, 8006, 3128
+```
+* **Active Systemd Services Baseline (`systemctl list-units --type=service --state=running`):**
+
+    | Service Unit | Category / Plane | Function / Purpose | Phase 1 Action & Re-Enable Trigger |
+    | :--- | :--- | :--- | :--- |
+    | `chrony.service` | OS Core / Time | NTP client/server that keeps system clocks synchronized for valid TLS/PKI certificates and accurate SIEM logs. | **Keep** (Mandatory) |
+    | `cron.service` | OS Core / Scheduling | Executes scheduled background jobs, log rotation, and `unattended-upgrades` security patching. | **Keep** (Mandatory) |
+    | `dbus.service` | OS Core / IPC | System message bus allowing systemd and background daemons to communicate locally. | **Keep** (Mandatory) |
+    | `dm-event.service` | Storage | Monitors Device-Mapper events for LVM and `local-lvm` thin-provisioning volumes. | **Keep** (Mandatory for `local-lvm`) |
+    | `getty@tty1.service` | OS Core / Console | Manages the local physical keyboard/monitor login prompt (`tty1`) for emergency out-of-band recovery. | **Keep** (Mandatory) |
+    | `ksmtuned.service` | Hypervisor / Memory | Kernel Samepage Merging daemon; deduplicates identical RAM pages across VMs to conserve memory on 16 GB nodes. | **Keep** (Mandatory) |
+    | `lxc-monitord.service` | Container Runtime | Monitors state changes (start, stop, crash) for LXC containers. | **Keep** (Mandatory) |
+    | `lxcfs.service` | Container Runtime | FUSE filesystem that virtualizes `/proc` and `/sys` so LXC containers see their assigned vCPU/RAM limits instead of host totals. | **Keep** (Mandatory) |
+    | `multipathd.service` | Storage (SAN) | Manages redundant paths to enterprise Fiber Channel or iSCSI storage arrays. | **Disable** (`systemctl disable --now`) — Unused on single-NVMe host. Re-enable *only* if attaching dual-path SAN storage. |
+    | `nfs-blkmap.service` | Storage (Network) | Maps parallel NFS (pNFS) block layouts to local storage devices. | **Disable** (`systemctl disable --now`) — Unused without pNFS mounts. Re-enable in **Phase 4+** *only* if mounting pNFS shares. |
+    | `postfix.service` | OS Core / Alerting | Local Mail Transfer Agent (bound to `127.0.0.1:25`) that routes `cron` output and Proxmox host alerts. | **Keep** (Mandatory) |
+    | `proxmox-firewall.service` | Security / Firewall | Next-generation `nftables`-based Proxmox firewall engine. | **Keep** (Mandatory) |
+    | `pve-cluster.service` | Hypervisor Control | Mounts and synchronizes the `/etc/pve` cluster configuration filesystem (required even on standalone nodes). | **Keep** (Mandatory) |
+    | `pve-firewall.service` | Security / Firewall | Proxmox VE firewall management daemon that compiles Datacenter/Node/Guest rules. | **Keep** (Mandatory) |
+    | `pve-ha-crm.service` | Hypervisor Cluster | Cluster High Availability (HA) Resource Manager that orchestrates automated VM failover across cluster nodes. | **Disable** (`systemctl disable --now`) — Unused on standalone single node. Re-enable in **Phase 5+** if forming a multi-node HA cluster. |
+    | `pve-ha-lrm.service` | Hypervisor Cluster | Local High Availability (HA) Resource Manager that executes HA state commands on the local node. | **Disable** (`systemctl disable --now`) — Unused on standalone single node. Re-enable in **Phase 5+** if forming a multi-node HA cluster. |
+    | `pve-lxc-syscalld.service` | Container Runtime | Mediates and safely emulates restricted system calls for unprivileged LXC containers. | **Keep** (Mandatory) |
+    | `pve-notify-worker.service` | Hypervisor Control | Dispatches Proxmox system notifications (backup status, storage alerts, updates). | **Keep** (Mandatory) |
+    | `pvedaemon.service` | Hypervisor Control | Privileged backend API worker daemon (`127.0.0.1:85`) that executes root-level VM/LXC management tasks. | **Keep** (Mandatory) |
+    | `pvefw-logger.service` | Security / Telemetry | Captures `pve-firewall` packet drop/accept logs for auditing and future Wazuh SIEM ingestion. | **Keep** (Mandatory) |
+    | `pveproxy.service` | Hypervisor Control | Unprivileged frontend web server (`:8006/tcp`) serving the Proxmox Web UI and REST API. | **Keep** (Mandatory) |
+    | `pvescheduler.service` | Hypervisor Control | Triggers scheduled Proxmox tasks such as automated PBS backups and replication jobs. | **Keep** (Mandatory) |
+    | `pvestatd.service` | Hypervisor Control | Collects real-time CPU, RAM, disk, and network telemetry for the node and all running guests. | **Keep** (Mandatory) |
+    | `qmeventd.service` | Hypervisor / VM | Listens for QEMU virtual machine lifecycle events (clean guest shutdowns, crashes, stops). | **Keep** (Mandatory) |
+    | `rpcbind.service` | Storage (Network) | SunRPC portmapper (`:111/tcp+udp`) required to negotiate NFS network mounts. | **Disable** (`systemctl disable --now rpcbind.service rpcbind.socket`) — Closes external port `111`. Re-enable in **Phase 4+** *only* if mounting NFS shares. |
+    | `rrdcached.service` | Hypervisor / Telemetry | Caches time-series performance metrics in memory before writing RRD graph files to disk (reduces NVMe wear). | **Keep** (Mandatory) |
+    | `smartmontools.service` | Storage / Health | Monitors NVMe/SSD SMART attributes and alerts on impending hardware or flash wear failures. | **Keep** (Mandatory) |
+    | `spiceproxy.service` | Hypervisor / Console | Local proxy (`127.0.0.1:3128`) for SPICE graphical remote console sessions. | **Keep** (Mandatory) |
+    | `ssh.service` | Security / Access | OpenSSH server daemon (`:22/tcp`) hardened via `00-ssh-baseline.conf` for key-only administrative CLI access. | **Keep** (Mandatory) |
+    | `systemd-journald.service` | OS Core / Logging | Core systemd structured logging daemon; collects kernel, service, and auth logs (ingested later by Wazuh). | **Keep** (Mandatory) |
+    | `systemd-logind.service` | OS Core / Access | Manages user login sessions, seats, and privilege scopes across SSH and console terminals. | **Keep** (Mandatory) |
+    | `systemd-udevd.service` | OS Core / Hardware | Kernel device manager that dynamically detects and configures PCIe, USB, NVMe, and network hardware. | **Keep** (Mandatory) |
+    | `user@0.service` | OS Core / Session | Per-user systemd service manager instance for UID `0` (`root`), active whenever a root session/task runs. | **Keep** (Managed automatically by systemd) |
+    | `watchdog-mux.service` | Hypervisor / Reliability | Multiplexes hardware/softdog watchdog timers to automatically reboot the host if the kernel hangs. | **Keep** (Mandatory) |
+    | `zfs-zed.service` | Storage (ZFS) | ZFS Event Daemon that monitors ZFS pools, drives, and scrub errors. | **Disable** (`systemctl disable --now`) — Host uses `ext4` + `local-lvm` (`zpool status` = no pools). Re-enable *only* if adding ZFS storage pools. |
+---
 ## 9. Detailed Step-By-Step: Guest Lifecycle Smoke Test (LXC & VM)
 
 *Verify container templates, ISO storage, and bridged networking (`vmbr0`) before deploying real services:*
 
 ```bash
 # Update list of available LXC container templates
-pveam update   
+sudo pveam update   
 # List available Ubuntu LXC templates    
-pveam available --section system | grep ubuntu 
+sudo pveam available --section system | grep ubuntu 
 # Download Ubuntu 24.04 LXC template to local storage
-pveam download local ubuntu-24.04-standard_24.04-2_amd64.tar.zst 
+sudo pveam download local ubuntu-24.04-standard_24.04-2_amd64.tar.zst 
 ```
 
 * **Test Unprivileged LXC:** Create CT (`1 vCPU, 1024 MB RAM, Unprivileged: Yes, DHCP`) → Start → Console login → `ping -c 3 1.1.1.1` → Stop & Destroy.
@@ -380,14 +477,21 @@ pveam download local ubuntu-24.04-standard_24.04-2_amd64.tar.zst
 ## 10. Detailed Step-By-Step: Post-Build Validation Checklist
 **Proxmox WebUI / Terminal Console:**
 ```bash
+# Identify all open ports (loopback + external)
+sudo ss -tulpn   # Expected: ports 323, 22, 85, 25, 8006, 3128
+
+# Identify active running services 
+systemctl list-units --type=service --state=running
+  # Expected: 29 loaded units listed
+
 sudo pve-firewall status                               
   # Expected: Status: enabled/running
-sudo sshd -T | grep -E "permitrootlogin|passwordauthentication" 
-  # Expected: both set to "prohibit-password | no"
-sudo ss -tulpn                                         
-  # Audit listening ports (sshd :22, pveproxy :8006)
-sudo systemctl is-active unattended-upgrades ssh
-  # Expected: active
+sudo sshd -T | grep -E "permitrootlogin|passwordauthentication|maxauthtries|addressfamily"
+  # Expected: without-password | no | 3 | inet
+
+sudo ss -tulpn | grep -v "127.0.0.1" | grep -v "\[::1\]"                                        
+  # Expected: listening ports (sshd :22, pveproxy :8006, spiceproxy :3128)
+
 pveversion                                              
   # Record exact Proxmox VE kernel & version in WS-001
 ```
