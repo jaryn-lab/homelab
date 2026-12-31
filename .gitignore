@@ -43,6 +43,10 @@ postgres-data/
 mysql-data/
 redis-data/
 
+# Screenshots
+*/00-Staging-Area/*.png
+*/00-Staging-Area/*__dirty.png
+
 # ==========================================
 # 3. BACKUPS, LOGS & ARCHIVES
 # ==========================================

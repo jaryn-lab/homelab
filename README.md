@@ -64,6 +64,9 @@ All remote and lateral administrative traffic traverses an encrypted overlay mes
 
 ```bash
 homelab/
+├── Assets/
+│   └── 00-Staging-Area/
+│       └── .gitkeep
 ├── Automation/
 │   └── GRC_Doc_Build/
 │       ├── GRC_Build_Pub_Docs.py
