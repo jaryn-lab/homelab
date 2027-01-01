@@ -3,7 +3,7 @@ doc_id: RUN-007
 title: System & GRC Baseline Capture Runbook
 category: operations
 status: Active
-version: 1.0.0
+version: 1.1.0
 created: 2026-12-28
 last_reviewed: 2027-01-01
 tags: [runbook, proxmox, ubuntu, docker, baseline]
@@ -67,7 +67,7 @@ sudo chmod 750 /usr/local/sbin/baseline.sh
 ```bash
 # 1. Create script file in system admin binary path
 sudo nano /usr/local/sbin/baseline.sh
-# (Paste contents from Automation/scripts/baseline.sh)
+# (Paste contents from Automation/Baseline/baseline.sh)
 
 # 2. Enforce root ownership and executable permissions
 sudo chown root:root /usr/local/sbin/baseline.sh
@@ -142,7 +142,7 @@ sudo ls -la /var/log/baseline/              # Expected: directory 750, report fi
 
 | Date | Version | Change / Audit Summary | Backup Verified? |
 | :--- | :--- | :--- | :--- |
-| 2026-01-01 | 1.1.0 | Validated runbook for baseline capture | Yes |
+| 2027-01-01 | 1.1.0 | Validated runbook for baseline capture | Yes |
 | 2026-12-28 | 1.0.0 | Initial runbook drafted for capability-based baseline capture (`baseline.sh`) | No |
 
 <center>
