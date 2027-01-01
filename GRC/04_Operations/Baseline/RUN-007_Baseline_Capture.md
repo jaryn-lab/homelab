@@ -5,7 +5,7 @@ category: operations
 status: Active
 version: 1.0.0
 created: 2026-12-28
-last_reviewed: 2026-12-28
+last_reviewed: 2027-01-01
 tags: [runbook, proxmox, ubuntu, docker, baseline]
 criticality: Tier-2
 rto: 15m
@@ -38,7 +38,7 @@ rpo: 24h
   - **Script Execution:** Restricted to `root` / `sudo` users (`EUID -eq 0` enforced at startup).
   - **Output Confidentiality:** Reports enforce `chmod 600` so unprivileged service accounts cannot read local socket, user, or firewall maps.
 - **Data Classification & Off-Site Sync:**
-  - **Classification:** Sensitive Internal State (excluded from Git per `STD-004`).
+  - **Classification:** Sensitive Internal State.
   - **Backup Strategy:** Swept from `/var/log/baseline/` to encrypted off-site storage via Restic/Rclone.
 
 ## 3. Baseline Deployment & Execution Steps
@@ -47,12 +47,27 @@ rpo: 24h
 
 ### 3.1 Deploy Script on Target Host or Guest
 
+*Run via SCP via Powershell or Linux console (recommended):*
+```bash
+# 1. Identify script path - ./Automation/Baseline/baseline.sh
+
+# 2. Secure copy to node
+scp ./Automation/Baseline/baseline.sh {admin-user}@IP:
+
+# 3. Move from {admin-user} -> /usr/local/sbin/
+sudo mv baseline.sh /usr/local/sbin
+
+# 4. Enforce root ownership and executable permissions
+sudo chown root:root /usr/local/sbin/baseline.sh
+sudo chmod 750 /usr/local/sbin/baseline.sh
+```
+
 *Run via SSH or console as `{admin-user}`:*
 
 ```bash
 # 1. Create script file in system admin binary path
 sudo nano /usr/local/sbin/baseline.sh
-# (Paste contents from Automation/scripts/baseline.sh — see Section 8.1)
+# (Paste contents from Automation/scripts/baseline.sh)
 
 # 2. Enforce root ownership and executable permissions
 sudo chown root:root /usr/local/sbin/baseline.sh
@@ -81,7 +96,10 @@ sudo baseline.sh
 
 ## 4. Smoke Test
 
-- **Dry-Run & Permission Verification:** Execute `sudo baseline.sh smoke` → Verify output file exists in `/var/log/baseline/` with `-rw-------` (`600`) permissions → Remove test file (`sudo rm /var/log/baseline/base-*-smoke.md`).
+- **Dry-Run & Permission Verification:** 
+  - Execute `sudo baseline.sh smoke`
+    - Verify output file exists in `/var/log/baseline/` with `-rw-------` (`600`) permissions
+  - Remove test file (`sudo rm /var/log/baseline/base-*-smoke.md`).
 
 ## 5. Post-Build Validation Checklist
 
@@ -93,7 +111,7 @@ sudo baseline.sh init                       # Expected: "Baseline saved (mode 60
 sudo ls -la /var/log/baseline/              # Expected: directory 750, report file -rw------- (600)
 ```
 
-- [ ] Confirm `baseline.sh` is committed to `Automation/scripts/baseline.sh` (sanitized template only; zero reports committed).
+- [ ] Confirm `baseline.sh` is committed to `Automation/Baseline/baseline.sh` (sanitized template only; zero production reports committed).
 - [ ] Verify `/var/log/baseline/` is included in encrypted off-site backup sweep (`Restic` / `Rclone`).
 - [ ] Record and update `GRC-000` & active Workstream log.
 
@@ -124,6 +142,9 @@ sudo ls -la /var/log/baseline/              # Expected: directory 750, report fi
 
 | Date | Version | Change / Audit Summary | Backup Verified? |
 | :--- | :--- | :--- | :--- |
+| 2026-01-01 | 1.1.0 | Validated runbook for baseline capture | Yes |
 | 2026-12-28 | 1.0.0 | Initial runbook drafted for capability-based baseline capture (`baseline.sh`) | No |
 
-**— END OF QUICK RUNBOOK // REFERENCE & WALKTHROUGH BELOW —**
+<center>
+<strong>— END OF QUICK RUNBOOK  —</strong>
+</center>
