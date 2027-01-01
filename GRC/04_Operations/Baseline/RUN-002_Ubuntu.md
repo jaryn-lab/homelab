@@ -221,7 +221,7 @@ sudo ss -tulpn | grep -v "127.0.0." | grep -v "\[::1\]"
   # Expected: ports 22
 sudo systemctl list-units --type=service --state=running
   # Expected: 18 loaded units listed
-systemctl is-active ssh docker ufw unattended-upgrades qemu-guest-agent
+systemctl is-active ssh docker ufw qemu-guest-agent
   # Expected: active (omit qemu-guest-agent on Bare Metal)
 docker run --rm hello-world
   # Expected: "Hello from Docker!" (confirms runtime, DNS & non-root group)
@@ -418,7 +418,7 @@ ssh {id}
 ```bash 
 # login as {admin-user} on Ubuntu Server
 # Create high-priority SSH hardening drop-in config
-sudo tee /etc/ssh/sshd_config.d/00-hardening.conf > /dev/null << 'EOF'
+sudo tee /etc/ssh/sshd_config.d/00-ssh-baseline.conf > /dev/null << 'EOF'
 PermitRootLogin no
 PasswordAuthentication no
 PubkeyAuthentication yes
@@ -542,7 +542,7 @@ sudo ss -tulpn | grep -v "127.0.0." | grep -v "\[::1\]"
   # Expected: ports 22
 sudo systemctl list-units --type=service --state=running
   # Expected: 18 loaded units listed
-systemctl is-active ssh docker ufw unattended-upgrades qemu-guest-agent
+systemctl is-active ssh docker ufw qemu-guest-agent
   # Expected: active (omit qemu-guest-agent on Bare Metal)
 docker run --rm hello-world
   # Expected: "Hello from Docker!" (confirms runtime, DNS & non-root group)
