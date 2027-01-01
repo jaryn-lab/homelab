@@ -68,6 +68,11 @@ homelab/
 │   └── 00-Staging-Area/
 │       └── .gitkeep
 ├── Automation/
+│   ├── Ansible/
+│   │   └── .gitkeep
+│   ├── Baseline/
+│   │   ├── base-vm-test-2027-01-01-init.md.example
+│   │   └── baseline.sh
 │   └── GRC_Doc_Build/
 │       ├── GRC_Build_Pub_Docs.py
 │       ├── GRC_Export_Var.py

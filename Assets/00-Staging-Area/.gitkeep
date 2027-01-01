@@ -1,2 +1,15 @@
 # Staging area for lab screenshots to be sanitized
+# Compatible with: Automation/GRC_Doc_Build/GRC_Clean_PNG.py
 
+# Expected Assets/ workflow & layout:
+# Assets/
+# ├── 00-Staging-Area/
+# │   └── service_screenshot__dirty.png
+# └── Operations/
+#     ├── Baseline/
+#     │   └── ipTable.png
+#     └── Services/
+#         ├── pihole/
+#         │   └── dns.png
+#         └── npm/
+#             └── domains.png

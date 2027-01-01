@@ -1,0 +1,15 @@
+# Out of scope until Phase 3 (Ansible Controller)
+
+# Planned layout:
+# Ansible/
+# ├── ansible.cfg
+# ├── inventory/
+# │   └── hosts.yml.example
+# ├── group_vars/
+# │   └── all.yml.example
+# ├── playbooks/
+# │   ├── site.yml
+# │   └── bootstrap.yml
+# └── roles/
+#     ├── common/
+#     └── docker/

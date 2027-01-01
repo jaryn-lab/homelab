@@ -85,7 +85,7 @@ Step-by-step procedures for maintenance, recovery, and incident handling (`04_Op
 | **RUN-004** | NPM Micro-Service Operational Runbook | [04_Operations/Runbook/services/npm/RUN-004_npm.md](04_Operations/Runbook/services/npm/RUN-004_npm.md) | Active | 1.0.0 | 2026-12-29 |
 | **RUN-005** | VAULTWARDEN Micro-service Operational Runbook | [04_Operations/Runbook/services/vaultwarden/RUN-005_vaultwarden.md](04_Operations/Runbook/services/vaultwarden/RUN-005_vaultwarden.md) | Active | 1.0.0 | 2026-12-29 |
 | **RUN-006** | TAILSCALE Micro-service Operational Runbook | [04_Operations/Runbook/services/tailscale/RUN-006_tailscale.md](04_Operations/Runbook/services/tailscale/RUN-006_tailscale.md) | Active | 1.0.0 | 2026-12-29 |
-| **RUN-007** | System & GRC Baseline Capture Runbook | [04_Operations/Baseline/RUN-007_Baseline_Capture.md](04_Operations/Baseline/RUN-007_Baseline_Capture.md) | Active | 1.0.0 | 2026-12-28 |
+| **RUN-007** | System & GRC Baseline Capture Runbook | [04_Operations/Baseline/RUN-007_Baseline_Capture.md](04_Operations/Baseline/RUN-007_Baseline_Capture.md) | Active | 1.0.0 | 2027-01-01 |
 
 
 ---
