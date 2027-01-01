@@ -5,13 +5,13 @@ category: implementation
 status: Approved
 version: 1.0.0
 created: 2026-12-01
-last_reviewed: 2026-12-30
+last_reviewed: 2026-12-31
 tags: [workstream, node-1, proxmox, baseline]
 ---
 
 # WS-001: Proxmox VE Baseline — ADR-001
 
-> **Status:** Active | **Node(s):** Node 1 (Node-01-Hardware) | **Started:** 2026-12-01 | **Completed:** YYYY-MM-DD
+> **Status:** Active | **Node(s):** Node 1 (Node-01-Hardware) | **Started:** 2026-12-01 | **Completed:** 2026-12-30
 
 ## 1. Overview & Scope
 

@@ -5,7 +5,7 @@ category: operations
 status: Active 
 version: 1.0.0
 created: 2026-12-01
-last_reviewed: 2026-12-03
+last_reviewed: 2026-12-31
 tags: [runbook, proxmox, hardening, node-1, node-2]
 criticality: Tier-1 # Tier-1 (Critical) | Tier-2 (High) | Tier-3 (Low)
 rto: "30m"
@@ -63,10 +63,10 @@ metal nodes before deploying microservices.
 ### 3.1 Health Verification
 * **Option A (Proxmox VM):** Confirm VM Settings 
   * [ ] Set machine to `q35`
-  * [ ] BIOS to `OVMF` (disable Secure Boot Keys)
-  * [ ] Disk controller to `VirtIO SCSI single`
-  * [ ] Network to VirtIO (`vmbr0`)
-  * [ ] Enable guest agent option
+  * [x] BIOS to `OVMF` (disable Secure Boot Keys)
+  * [x] Disk controller to `VirtIO SCSI single`
+  * [x] Network to VirtIO (`vmbr0`)
+  * [x] Enable guest agent option
 * **Option B (Bare Metal):** Confirm Pre-install BIOS / UEFI Checklist
   * [ ] **Virtualization:** Enable `Intel VT-x` and `VT-d` (`AMD-V` / `IOMMU`)
   * [ ] Secure Boot: Set to `Disable` (prevents unsigned kernel module/bootloader blocks)
@@ -95,11 +95,7 @@ sudo apt install -y qemu-guest-agent
 sudo systemctl enable --now qemu-guest-agent
 ##
 
-sudo apt install -y unattended-upgrades
-sudo DEBIAN_FRONTEND=noninteractive dpkg-reconfigure -plow unattended-upgrades
-
 sudo apt full-upgrade -y
-sudo timedatectl set-timezone {timezone}
 
 # Cap Ubuntu systemd journal logs (max 200MB total)
 sudo mkdir -p /etc/systemd/journald.conf.d
@@ -142,7 +138,7 @@ ssh -i ~/.ssh/id_ed25519_{id} {admin-user}@192.168.{vlan}.Y
 **Re-configure `sshd_config`:**
 ```bash 
 # Create high-priority SSH hardening drop-in config
-sudo tee /etc/ssh/sshd_config.d/00-hardening.conf > /dev/null << 'EOF'
+sudo tee /etc/ssh/sshd_config.d/00-ssh-baseline.conf > /dev/null << 'EOF'
 PermitRootLogin no
 PasswordAuthentication no
 PubkeyAuthentication yes
@@ -170,11 +166,11 @@ sudo ufw --force enable
 # 1. Install prerequisites and add Docker's official GPG key
 sudo apt update && sudo apt install -y ca-certificates curl
 sudo install -m 0755 -d /etc/apt/keyrings
-sudo curl -fsSL https://docker.com -o /etc/apt/keyrings/docker.asc
+sudo curl -fsSL https://download.docker.com/linux/ubuntu/gpg -o /etc/apt/keyrings/docker.asc
 sudo chmod a+r /etc/apt/keyrings/docker.asc
 
 # 2. Add Docker repository to Apt sources
-echo "deb [arch=$(dpkg --print-architecture) signed-by=/etc/apt/keyrings/docker.asc] https://docker.com $(. /etc/os-release && echo "$VERSION_CODENAME") stable" | \
+echo "deb [arch=$(dpkg --print-architecture) signed-by=/etc/apt/keyrings/docker.asc] https://download.docker.com/linux/ubuntu $(. /etc/os-release && echo "$VERSION_CODENAME") stable" | \
   sudo tee /etc/apt/sources.list.d/docker.list > /dev/null
 
 # 3. Install Docker Engine, CLI, and Compose plugin
@@ -196,6 +192,14 @@ sudo systemctl restart docker
 sudo usermod -aG docker {admin-user}
 ```
 
+### 3.8 Internal v External Services
+* **Verify open ports and active services:**
+```bash
+# Disable non-applicable services and Verify remaining non-loopback Ports - 127.0.0.* & [::1] are loopback
+sudo systemctl disable --now ModemManager.service multipathd.service udisks2.service unattended-upgrades.service upower.service
+sudo ss -tulpn | grep -v "127.0.0." | grep -v "\[::1\]"
+  # Expected: ports 22
+```
 ---
 
 ## 4. Smoke Test 
@@ -211,12 +215,14 @@ ip -br a && ping -c 2 8.8.8.8
   # Expected: Static IP on interface & 0% packet loss
 sudo ufw status
   # Expected: Status: active (22/tcp ALLOW IN from 192.168.{vlan}.0/24)
-sudo sshd -T | grep -E "permitrootlogin|passwordauthentication"
-  # Expected: both set to "no"
+sudo sshd -T | grep -E "permitrootlogin|passwordauthentication|maxauthtries|addressfamily|pubkeyauthentication"
+  # Expected: no | no | 3 | inet | yes
+sudo ss -tulpn | grep -v "127.0.0." | grep -v "\[::1\]"
+  # Expected: ports 22
+sudo systemctl list-units --type=service --state=running
+  # Expected: 18 loaded units listed
 systemctl is-active ssh docker ufw unattended-upgrades qemu-guest-agent
   # Expected: active (omit qemu-guest-agent on Bare Metal)
-sudo ss -tulpn
-  # Audit listening ports (sshd :22/tcp only; no exposed Docker ports)
 docker run --rm hello-world
   # Expected: "Hello from Docker!" (confirms runtime, DNS & non-root group)
 docker info --format '{{.LoggingDriver}}'
@@ -237,9 +243,8 @@ ssh -i ~/.ssh/id_ed25519_{id} {admin-user}@192.168.{vlan}.Y
   # Expected: Key Passphrase Prompt (NOT user password)
 ```
 
-* [ ] Create Backup of host configs: `/etc/ssh/sshd_config.d/00-hardening.conf`, `/etc/netplan/`, `/etc/docker/daemon.json`, & `/etc/systemd/journald.conf.d/00-size-limit.conf`
-* [ ] Record and update `GRC-000` & `WS-002`
-
+* [x] Create Backup of host configs: `/etc/ssh/sshd_config.d/00-ssh-baseline.conf`, `/etc/netplan/`, `/etc/docker/daemon.json`, & `/etc/systemd/journald.conf.d/00-size-limit.conf`
+* [x] Record and update `GRC-000` & `WS-002`
 ---
 
 ## 6 Remediation Playbooks
@@ -320,18 +325,9 @@ sudo apt update
 # VM only - install the qemu agent for Proxmox VE, start the daemon
 sudo apt install -y qemu-guest-agent
 sudo systemctl enable --now qemu-guest-agent
-##
-
-# Install automatic security update daemon
-sudo apt install -y unattended-upgrades
-
-# Enable automatic security updates non-interactively (writes /etc/apt/apt.conf.d/20auto-upgrades)
-sudo DEBIAN_FRONTEND=noninteractive dpkg-reconfigure -plow unattended-upgrades
-
 
 # Upgrade the system and set timezone
 sudo apt full-upgrade -y
-sudo timedatectl set-timezone {timezone}
 
 ## Cap Ubuntu systemd journal logs (max 200MB total) - prevents large log files
 
@@ -451,26 +447,19 @@ sudo ufw --force enable
 
 ```bash
 # 1. Install prerequisites and add Docker's official GPG key
-# Update package lists, then install SSL certificates (for HTTPS) and curl (to download files)
 sudo apt update && sudo apt install -y ca-certificates curl
-# Create the directory where apt stores trusted repository signing keys (0755 = owner rwx, others rx)
 sudo install -m 0755 -d /etc/apt/keyrings
-# Download Docker's public GPG key silently (-sS), following redirects (-L), and save (-o) as docker.asc
-sudo curl -fsSL https://docker.com -o /etc/apt/keyrings/docker.asc
-# Make the GPG key readable by all users (a+r) so apt can verify package signatures
+sudo curl -fsSL https://download.docker.com/linux/ubuntu/gpg -o /etc/apt/keyrings/docker.asc
 sudo chmod a+r /etc/apt/keyrings/docker.asc
 
 # 2. Add Docker repository to Apt sources
-# Build the repo line dynamically using CPU architecture (amd64/arm64), the GPG key path, and Ubuntu codename (e.g., noble), then write it to docker.list
-echo "deb [arch=$(dpkg --print-architecture) signed-by=/etc/apt/keyrings/docker.asc] https://docker.com $(. /etc/os-release && echo "$VERSION_CODENAME") stable" | \
+echo "deb [arch=$(dpkg --print-architecture) signed-by=/etc/apt/keyrings/docker.asc] https://download.docker.com/linux/ubuntu $(. /etc/os-release && echo "$VERSION_CODENAME") stable" | \
   sudo tee /etc/apt/sources.list.d/docker.list > /dev/null
 
 # 3. Install Docker Engine, CLI, and Compose plugin
-# Refresh apt so it reads the new Docker repo, then install the engine, CLI, containerd runtime, Buildx, and Compose v2
 sudo apt update && sudo apt install -y docker-ce docker-ce-cli containerd.io docker-buildx-plugin docker-compose-plugin
 
 # 4. Cap Docker container logs (max 30MB per container: 3 files x 10MB)
-# Write JSON config forcing containers to rotate logs at 10MB and keep at most 3 rotated files
 sudo tee /etc/docker/daemon.json > /dev/null << 'EOF'
 {
   "log-driver": "json-file",
@@ -480,14 +469,58 @@ sudo tee /etc/docker/daemon.json > /dev/null << 'EOF'
   }
 }
 EOF
-# Restart Docker daemon so the new logging limits take effect
 sudo systemctl restart docker
 
 # 5. Grant non-root admin user access to Docker (requires re-login to take effect)
-# Append (-a) the "docker" group (-G) to your admin user so you can run docker commands without sudo
 sudo usermod -aG docker {admin-user}
-
 ```
+---
+
+### 8.8 Internal v External Services
+* **Verify open ports and active services:**
+```bash
+# Identify all open ports (loopback + external)
+sudo ss -tulpn   # Expected: ports 53, 323, 22
+
+# Identify active running services 
+sudo systemctl list-units --type=service --state=running
+  # Expected: 23 loaded units listed -- *See table below to explain the services*
+
+# Disable non-applicable services and Verify remaining non-loopback Ports - 127.0.0.1 & [::1] are loopback
+sudo systemctl disable --now ModemManager.service multipathd.service udisks2.service unattended-upgrades.service upower.service
+sudo ss -tulpn | grep -v "127.0.0." | grep -v "\[::1\]"
+  # Expected: ports 22
+sudo systemctl list-units --type=service --state=running
+  # Expected: 18 loaded units listed
+```
+
+* **Active Systemd Services Baseline (`systemctl list-units --type=service --state=running`):**
+
+    | Service Unit | Category / Plane | Function / Purpose | Phase 1 Action & Re-Enable Trigger |
+    | :--- | :--- | :--- | :--- |
+    | `chrony.service` | OS Core / Time | NTP client/server that keeps system clocks synchronized for valid TLS/PKI certificates and accurate SIEM logs. | **Keep** (Mandatory) |
+    | `containerd.service` | Container Runtime | Low-level container lifecycle runtime daemon that manages container execution, storage, and networking beneath Docker. | **Keep** (Mandatory for Docker) |
+    | `cron.service` | OS Core / Scheduling | Executes scheduled background jobs, system maintenance, and log rotation tasks. | **Keep** (Mandatory) |
+    | `dbus.service` | OS Core / IPC | System message bus allowing systemd and background daemons to communicate locally. | **Keep** (Mandatory) |
+    | `docker.service` | Container Runtime | Primary Docker Engine daemon managing containers, images, volumes, and bridge networks. | **Keep** (Mandatory) |
+    | `getty@tty1.service` | OS Core / Console | Manages the local console login prompt (`tty1`) for emergency out-of-band recovery via Proxmox Web Console. | **Keep** (Mandatory) |
+    | `ModemManager.service` | Hardware / Broadband | Manages cellular/3G/4G/5G mobile broadband modems and serial data connections. | **Disable** (`systemctl disable --now`) — Unused on virtualized Ethernet VM. Re-enable *only* if passing through a USB cellular modem. |
+    | `multipathd.service` | Storage (SAN) | Manages redundant paths to enterprise Fiber Channel or iSCSI storage arrays. | **Disable** (`systemctl disable --now`) — Unused on single-disk VM. Re-enable *only* if attaching dual-path SAN storage. |
+    | `networkd-dispatcher.service` | OS Core / Network | Executes custom hook scripts in response to network interface state changes from `systemd-networkd`. | **Keep** (Mandatory) |
+    | `polkit.service` | Security / Access | Authorization manager that mediates privilege checks for unprivileged processes communicating with system services. | **Keep** (Mandatory) |
+    | `qemu-guest-agent.service` | Hypervisor / Integration | Communicates with Proxmox VE over a virtual serial channel to report guest IP addresses and execute clean shutdowns/snapshots. | **Keep** (Mandatory on VMs; omit on Bare Metal) |
+    | `rsyslog.service` | OS Core / Logging | Traditional syslog daemon that writes plain-text system and auth logs to `/var/log/` for local auditing and Wazuh ingestion. | **Keep** (Mandatory) |
+    | `snapd.service` | OS Core / Packaging | Background daemon that manages Snap packages and core Ubuntu system snaps. | **Keep** (Mandatory on standard Ubuntu) |
+    | `ssh.service` | Security / Access | OpenSSH server daemon (`:22/tcp`) hardened via `00-hardening.conf` for key-only administrative CLI access. | **Keep** (Mandatory) |
+    | `systemd-journald.service` | OS Core / Logging | Core systemd structured logging daemon (capped at `200M` via `00-size-limit.conf`); collects kernel, service, and auth logs. | **Keep** (Mandatory) |
+    | `systemd-logind.service` | OS Core / Access | Manages user login sessions, seats, and privilege scopes across SSH and console terminals. | **Keep** (Mandatory) |
+    | `systemd-networkd.service` | OS Core / Network | Core network management daemon that applies static IP, gateway, and interface configurations from `/etc/netplan/`. | **Keep** (Mandatory) |
+    | `systemd-resolved.service` | OS Core / DNS | Local DNS stub resolver (`127.0.0.53:53`) and caching forwarder for host name resolution. | **Keep** (Mandatory for base OS; disable stub listener in `WS-002` *only* when binding Pi-hole to `:53`) |
+    | `systemd-udevd.service` | OS Core / Hardware | Kernel device manager that dynamically detects and configures VirtIO disks, NICs, and virtual hardware. | **Keep** (Mandatory) |
+    | `udisks2.service` | Storage / Desktop | D-Bus daemon that queries and auto-mounts removable USB drives and desktop storage media. | **Disable** (`systemctl disable --now`) — Unused on headless server VM. Re-enable *only* if auto-mounting hot-plugged USB drives. |
+    | `unattended-upgrades.service` | OS Core / Patching | Automated background daemon that downloads and installs `apt` security upgrades without manual approval. | **Disable** (`systemctl disable --now`) — Disabled per change-control policy so all OS updates are manually validated. |
+    | `upower.service` | Hardware / Power | D-Bus daemon that monitors battery levels, AC power state, and UPS devices. | **Disable** (`systemctl disable --now`) — Unused on virtualized VM with no battery or USB UPS. Re-enable *only* if attaching a USB UPS directly to this host. |
+    | `user@1000.service` | OS Core / Session | Per-user systemd service manager instance for UID `1000` (`{admin-user}`), active whenever an admin SSH session runs. | **Keep** (Managed automatically by systemd) |
 
 ---
 
@@ -503,12 +536,14 @@ ip -br a && ping -c 2 8.8.8.8
   # Expected: Static IP on interface & 0% packet loss
 sudo ufw status
   # Expected: Status: active (22/tcp ALLOW IN from 192.168.{vlan}.0/24)
-sudo sshd -T | grep -E "permitrootlogin|passwordauthentication"
-  # Expected: both set to "no"
+sudo sshd -T | grep -E "permitrootlogin|passwordauthentication|maxauthtries|addressfamily|pubkeyauthentication"
+  # Expected: no | no | 3 | inet | yes
+sudo ss -tulpn | grep -v "127.0.0." | grep -v "\[::1\]"
+  # Expected: ports 22
+sudo systemctl list-units --type=service --state=running
+  # Expected: 18 loaded units listed
 systemctl is-active ssh docker ufw unattended-upgrades qemu-guest-agent
   # Expected: active (omit qemu-guest-agent on Bare Metal)
-sudo ss -tulpn
-  # Audit listening ports (sshd :22/tcp only; no exposed Docker ports)
 docker run --rm hello-world
   # Expected: "Hello from Docker!" (confirms runtime, DNS & non-root group)
 docker info --format '{{.LoggingDriver}}'
@@ -529,6 +564,5 @@ ssh -i ~/.ssh/id_ed25519_{id} {admin-user}@192.168.{vlan}.Y
   # Expected: Key Passphrase Prompt (NOT user password)
 ```
 
-
-* [ ] Create Backup of host configs: `/etc/ssh/sshd_config.d/00-hardening.conf`, `/etc/netplan/`, `/etc/docker/daemon.json`, & `/etc/systemd/journald.conf.d/00-size-limit.conf`
+* [ ] Create Backup of host configs: `/etc/ssh/sshd_config.d/00-ssh-baseline.conf`, `/etc/netplan/`, `/etc/docker/daemon.json`, & `/etc/systemd/journald.conf.d/00-size-limit.conf`
 * [ ] Record and update `GRC-000` & `WS-002`

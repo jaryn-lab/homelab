@@ -5,7 +5,7 @@ category: operations
 status: Active 
 version: 2.0.0
 created: 2026-12-01
-last_reviewed: 2026-12-30
+last_reviewed: 2026-12-31
 tags: [runbook, proxmox, hardening, node-1, node-2]
 criticality: Tier-1 # Tier-1 (Critical) | Tier-2 (High) | Tier-3 (Low)
 rto: "30m"
@@ -200,8 +200,8 @@ ssh -i ~/.ssh/id_ed25519_{id} -o PubkeyAuthentication=no root@192.168.{vlan}.Y
 ssh -i ~/.ssh/id_ed25519_{id} {admin-user}@192.168.{vlan}.Y 
   # Expected: Password Prompt (NOT `user` PASSWORD)
 ```
-* [ ] Create Backup of host config: `/etc/pve` & `/etc/ssh/sshd_config`
-* [ ] Record and update `GRC-000` & `WS-001`
+* [x] Create Backup of host config: `/etc/pve` & `/etc/ssh/sshd_config`
+* [x] Record and update `GRC-000` & `WS-001`
 
 ---
 
@@ -523,5 +523,5 @@ ssh -i ~/.ssh/id_ed25519_{id} -o PubkeyAuthentication=no root@192.168.{vlan}.Y
 ssh -i ~/.ssh/id_ed25519_{id} {admin-user}@192.168.{vlan}.Y 
   # Expected: Password Prompt (NOT `user` PASSWORD)
 ```
-* [ ] Create Backup of host config: `/etc/pve` & `/etc/ssh/sshd_config`
-* [ ] Record and update `GRC-000` & `WS-001`
+* [x] Create Backup of host config: `/etc/pve` & `/etc/ssh/sshd_config`
+* [x] Record and update `GRC-000` & `WS-001`
