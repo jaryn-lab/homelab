@@ -23,7 +23,7 @@ rpo: 24h
 - **Runtime & Storage Specs:**
   - **Script Path:** `/usr/local/sbin/baseline.sh` (`chmod 750`, owned by `root:root`)
   - **Output Directory:** `/var/log/baseline/` (`chmod 750`)
-  - **Report Naming:** `base-{hostname}-YYYY-MM-DD[-{tag}].md` (`chmod 600`)
+  - **Report Naming:** `{hostname}-base-YYYY-MM-DD[-{tag}].md` (`chmod 600`)
   - **Supported Platforms:** Proxmox VE, Proxmox Backup Server, Ubuntu Server, Kali Linux, LXC/Docker guests
 - **Continuity Targets:**
   - **Tier:** **Tier 2 (Operational Audit)**
@@ -99,7 +99,7 @@ sudo baseline.sh
 - **Dry-Run & Permission Verification:** 
   - Execute `sudo baseline.sh smoke`
     - Verify output file exists in `/var/log/baseline/` with `-rw-------` (`600`) permissions
-  - Remove test file (`sudo rm /var/log/baseline/base-*-smoke.md`).
+  - Remove test file (`sudo rm /var/log/baseline/*-smoke.md`).
 
 ## 5. Post-Build Validation Checklist
 

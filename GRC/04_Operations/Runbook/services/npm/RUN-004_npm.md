@@ -65,7 +65,7 @@ rpo: "24h"
 * **Checklist:**
   * [ ] Complete `[[RUN-002_Ubuntu_Base]]` (Ubuntu Server baseline & SSH hardening)
   * [ ] Confirm static IP `192.168.1.120` is active on VLAN `1` (`DMGT`)
-  * [ ] Verify non-root admin `None` has `sudo` and SSH key-only access
+  * [ ] Verify non-root admin `joker` has `sudo` and SSH key-only access
   * [ ] Confirm Docker Engine and Docker Compose plugin are active
   * [ ] Verify ports `:80`, `:443`, and `:81` are unoccupied (`sudo ss -tulpn | grep -E ":(80|443|81)"`)
 
@@ -78,7 +78,7 @@ rpo: "24h"
 sudo mkdir -p /opt/npm/{data,letsencrypt}
 
 # 2. Transfer ownership to your non-root admin user so you can manage configs without root
-sudo chown -R None:None /opt/npm
+sudo chown -R joker:joker /opt/npm
 
 # 3. Generate docker-compose.yml pinned to release tag 443 (never :latest)
 cat << 'EOF' > /opt/npm/docker-compose.yml
@@ -127,7 +127,7 @@ docker ps --filter "name=npm"
 4. **Create Proxy Hosts (NPM & Pi-hole):**
    * Under **Hosts -> Proxy Hosts -> Add Proxy Host**:
      * **NPM Admin:** `None.TESTING.cronos.internal` -> Forward `http` / `192.168.1.120` / `81` (enable **Block Common Exploits**).
-     * **Pi-hole WebUI:** `dns.TESTING.cronos.internal` -> Forward `http` / `vm-net` (`192.168.1.120`) / `8080` (enable **Block Common Exploits**).
+     * **Pi-hole WebUI:** `dns.TESTING.cronos.internal` -> Forward `http` / `srv-net` (`192.168.1.120`) / `8080` (enable **Block Common Exploits**).
 
 ### 3.4 Secrets & Config Hardening
 
@@ -200,7 +200,7 @@ docker ps --filter "name=npm"
 sudo ss -tulpn | grep -E ":(80|443|81)"
   # Expected: nginx bound strictly to 192.168.1.120:80, :443, & :81 — NOT 0.0.0.0
 stat -c "%a %U:%G %n" /opt/npm/.env /opt/npm/data /opt/npm/letsencrypt
-  # Expected: 600 on .env; 700 on data & letsencrypt owned by None:None
+  # Expected: 600 on .env; 700 on data & letsencrypt owned by joker:joker
 sudo ufw status numbered
   # Expected: Status: active (80 & 443 ALLOW from internal VLANs; 81 ALLOW strictly from 192.168.1.0/24)
 ```
@@ -240,7 +240,7 @@ curl -I -s http://dns.TESTING.cronos.internal/admin/ | head -n 1
   2. Stop conflicting web daemon (e.g., `apache2` or host `nginx`) or recreate container (`cd /opt/npm && docker compose up -d --force-recreate`) → validate via **Section 5**.
 
 * **Scenario C — Locked Out of NPM Admin UI (`:81`) or Misconfigured Proxy Host:**
-  1. Connect via SSH (`ssh None@192.168.1.120`), temporarily allow `:81` from `192.168.1.0/24` in UFW if blocked, and inspect generated Nginx configs:
+  1. Connect via SSH (`ssh joker@192.168.1.120`), temporarily allow `:81` from `192.168.1.0/24` in UFW if blocked, and inspect generated Nginx configs:
      ```bash
      sudo ufw allow from 192.168.1.0/24 to 192.168.1.120 port 81 proto tcp
      ls -la /opt/npm/data/nginx/proxy_host/
@@ -257,4 +257,4 @@ curl -I -s http://dns.TESTING.cronos.internal/admin/ | head -n 1
 
 | Version | Date | Author | Summary of Changes |
 | :--- | :--- | :--- | :--- |
-| `1.0.0` | `2026-12-22` | `None` | Initial NPM (`443`) deployment, UFW hardening, and validation baseline |
+| `1.0.0` | `2026-12-22` | `joker` | Initial NPM (`443`) deployment, UFW hardening, and validation baseline |

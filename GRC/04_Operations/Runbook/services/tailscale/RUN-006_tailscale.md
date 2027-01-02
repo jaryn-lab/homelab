@@ -29,7 +29,7 @@ rpo: "1h"
   * **Tier:** **Tier 1 (Critical)** — *sole encrypted remote ingress and subnet router*
   * **RTO / RPO:** `15 minutes` (automatic HA route failover) / `1 hour` (versioned ACL policy)
 * **Dependencies & Blast Radius:**
-  * **Upstream:** Outbound HTTPS (`443/tcp`) to Tailscale coordination servers, `[[RUN-003_pihole]]` (`192.168.1.120`) for split-DNS
+  * **Upstream:** Outbound HTTPS (`443/tcp`) to Tailscale coordination servers, `[[RUN-003_pihole]]` (`192.168.1.122`) for split-DNS
   * **Downstream:** Loss of remote admin access if both `vm-net` go offline simultaneously
 
 ---
@@ -43,7 +43,7 @@ rpo: "1h"
   * **Authentication:** SSO/IdP with MFA enforced on Tailscale tailnet; `444` nodes provisioned via reusable, ephemeral-disabled auth keys stored in Vaultwarden (`Homelab / MGMT / TAILSCALE`).
 * **Data Protection & Split-DNS:**
   * **Data Classification:** `Confidential` *(Tailnet ACL JSON, node state keys in `/var/lib/tailscale/`)*
-  * **Split-DNS:** Tailscale Global Nameservers restricted to `192.168.1.120` for `TESTING.cronos.internal` queries.
+  * **Split-DNS:** Tailscale Global Nameservers restricted to `192.168.1.122` for `TESTING.cronos.internal` queries.
 * **Telemetry & Monitoring:**
   * **SIEM & Probes:** Wazuh agent monitoring `tailscaled` journal logs on `vm-net`; Uptime Kuma ICMP/SSH probe over `tailscale0`.
 
@@ -115,7 +115,7 @@ sudo ufw status verbose
 ```
 
 * [ ] Both gateways appear online with `444` and approved routes (`192.168.1.0/24`) in the Tailscale admin console.
-* [ ] Remote client tagged `444` resolves `dns.TESTING.cronos.internal` via `192.168.1.120` and reaches `https://None.TESTING.cronos.internal`.
+* [ ] Remote client tagged `444` resolves `dns.TESTING.cronos.internal` via `192.168.1.122` and reaches `https://None.TESTING.cronos.internal`.
 * [ ] Store reusable auth keys and HuJSON ACL policy backups offline; update `GRC-000` and `[[WS-002_Edge_Services]]`.
 
 ---
@@ -131,8 +131,8 @@ sudo ufw status verbose
   2. Confirm key expiry is disabled for `444` devices in the Tailscale admin console.
 
 * **Scenario C — Split-DNS Resolution Failure on Remote Clients:**
-  1. Verify `192.168.1.120` allows UDP/TCP `:53` from `tailscale0` or CGNAT (`100.64.0.0/10`) in UFW (`[[RUN-003_pihole]]`).
-  2. Confirm `TESTING.cronos.internal` is mapped to `192.168.1.120` under Tailscale **DNS -> Nameservers**.
+  1. Verify `192.168.1.122` allows UDP/TCP `:53` from `tailscale0` or CGNAT (`100.64.0.0/10`) in UFW (`[[RUN-003_pihole]]`).
+  2. Confirm `TESTING.cronos.internal` is mapped to `192.168.1.122` under Tailscale **DNS -> Nameservers**.
 
 ---
 

@@ -65,7 +65,7 @@ rpo: "1h"
 * **Checklist:**
   * [ ] Complete `[[RUN-002_Ubuntu_Base]]` (Ubuntu Server baseline & SSH hardening)
   * [ ] Confirm static IP `192.168.1.120` is active on VLAN `1` (`DMGT`)
-  * [ ] Verify non-root admin `None` has `sudo` and SSH key-only access
+  * [ ] Verify non-root admin `joker` has `sudo` and SSH key-only access
   * [ ] Confirm Docker Engine and Docker Compose plugin are active
   * [ ] Verify port `:8080` is unoccupied (`sudo ss -tulpn | grep :8080`)
 
@@ -93,7 +93,7 @@ Modern browsers block the WebCrypto API required by VAULTWARDEN over plain HTTP 
 sudo mkdir -p /opt/vaultwarden/data
 
 # 2. Transfer ownership to your non-root admin user so you can manage configs without root
-sudo chown -R None:None /opt/vaultwarden
+sudo chown -R joker:joker /opt/vaultwarden
 
 # 3. Generate a minimal docker-compose.yml bound explicitly to 192.168.1.120
 cat << 'EOF' > /opt/vaultwarden/docker-compose.yml
@@ -237,7 +237,7 @@ docker ps --filter "name=vaultwarden"
 sudo ss -tulpn | grep :8080
   # Expected: docker-proxy bound strictly to 192.168.1.120:8080 — NOT 0.0.0.0
 stat -c "%a %U:%G %n" /opt/vaultwarden/.env /opt/vaultwarden/data
-  # Expected: 600 on .env and 700 on data owned by None:None
+  # Expected: 600 on .env and 700 on data owned by joker:joker
 grep -c "changeme_bootstrap_token" /opt/vaultwarden/docker-compose.yml
   # Expected: 0 (confirms temporary bootstrap secret was removed)
 sudo ufw status numbered
@@ -276,7 +276,7 @@ curl -s https://vault.TESTING.cronos.internal/alive
 
 * **Scenario B — Browser WebCrypto API Error ("Cannot read properties of undefined (reading 'importKey')"):**
   1. Confirm the client is accessing `https://vault.TESTING.cronos.internal` over HTTPS rather than plain `http://192.168.1.120:8080`.
-  2. Verify `vault.TESTING.cronos.internal` resolves to `192.168.1.120` (`dig @192.168.1.120 vault.TESTING.cronos.internal +short`) and that **Force SSL** is enabled on the Nginx Proxy Manager host (`[[RUN-004_npm]]`) → validate via **Section 5**.
+  2. Verify `vault.TESTING.cronos.internal` resolves to `192.168.1.120` (`dig @192.168.1.122 vault.TESTING.cronos.internal +short`) and that **Force SSL** is enabled on the Nginx Proxy Manager host (`[[RUN-004_npm]]`) → validate via **Section 5**.
 
 * **Scenario C — Lost Master Password, Lost MFA Device, or Compromised `ADMIN_TOKEN`:**
   1. **Lost MFA Device (with Master Password known):** Temporarily enable `/admin` access by rotating `ADMIN_TOKEN` in `/opt/vaultwarden/.env`, recreate the container, log into `https://vault.TESTING.cronos.internal/admin`, and select **Users -> Disable 2FA** for the affected account.
