@@ -3,9 +3,9 @@ doc_id: RUN-003
 title: "PI-HOLE Micro-service Operational Runbook"
 category: operations
 status: Active 
-version: 1.0.0
+version: 1.1.0
 created: 2026-12-22
-last_reviewed: 2026-12-29
+last_reviewed: 2027-01-02
 tags: [runbook, vm, node-1, pihole, baseline]
 criticality: Tier-1 # Tier-1 (Critical) | Tier-2 (High) | Tier-3 (Low)
 rto: "30m"
@@ -14,15 +14,15 @@ rpo: "24h"
 
 # RUN-003: PI-HOLE Micro-Service Operational Runbook
 
-> **Status:** Active | **Node:** `['pve-node']` | **Guest:** `vm-net` (VMID 120) | **Origin:** `[[WS-002_Edge_Services]]` 
+> **Status:** Active | **Node:** `srv-net` | **Guest:** N/A | **Origin:** `[[WS-002_Edge_Services]]` 
 > **OPSEC & Placeholder Notice:** The IP subnets (`192.168.{vlan}.{host}`), domain examples (`*.TESTING.cronos.internal`), and illustrative host placements documented below are sanitized reference models intended to illustrate segmentation logic. Actual production deployments utilize an isolated, non-default multi-site addressing scheme maintained strictly offline.
 
 ## 1. Service Profile & Blast Radius
 
 * **Purpose:** Deploy and harden PI-HOLE across primary DNS nodes.
 * **Runtime & Network Specs:**
-  * **Host Baseline:** `Ubuntu Server`
-  * **Primary IP:** `192.168.1.120` (VLAN ID: `1` — Name: `DMGT` / Zone: `Trusted`)
+  * **Host Baseline:** `UBUNTU SERVER`
+  * **Primary IP:** `192.168.1.122` (VLAN ID: `1` — Name: `DMGT` / Zone: `Trusted`)
   * **Internal FQDN:** `https://dns.TESTING.cronos.internal`
   * **Resource Allocation:** TBD
   * **Listening Ports:** `:53/tcp+udp`, `:8080/tcp`
@@ -47,7 +47,7 @@ rpo: "24h"
   * **Secrets Location:** **TBD** *(Planned: Vaultwarden > `Homelab / MGMT / PI-HOLE` — zero secrets committed to Git)*
 * **Data Protection & Internal PKI:**
   * **Data Classification:** `Internal Configs` / `Infrastructure State`
-  * **Persistent Paths:** `/opt/pihole/etc-pihole`, `/opt/pihole/etc-dnsmasq.d` *(Verify against Docker Compose)*
+  * **Persistent Paths:** `/opt/pihole/config/pihole`, `/opt/pihole/config/dnsmasq.d` *(Verify against Docker Compose)*
   * **TLS Certificate:** **TBD** *(Planned: Internal Root CA `*.TESTING.cronos.internal` via reverse proxy)*
 * **Telemetry & Monitoring:**
   * **SIEM Integration:** **TBD** *(Planned: Wazuh agent forwarding syslog to `siem.TESTING.cronos.internal`)*
@@ -55,19 +55,20 @@ rpo: "24h"
 
 ---
 
-## 3. PI-HOLE Installation & Hardening
+## 3. Detailed Step-By-Step: PI-HOLE Installation & Hardening
 
 *Repeatable deployment workflow: verify base OS, bring PI-HOLE online cleanly, configure persistence and DNS, then lock down secrets and firewall rules.*
 
 ### 3.1 Base OS Prerequisite (`RUN-002`)
 
-* **Target Host:** `vm-net` (`192.168.1.120`)
+* **Target Host:** `srv-net` (`192.168.1.122`) — Bare-Metal Host
 * **Checklist:**
-  * [ ] Complete `[[RUN-002_Ubuntu_Base]]` (Ubuntu Server baseline & SSH hardening)
-  * [ ] Confirm static IP `192.168.1.120` is active on VLAN `1` (`DMGT`)
-  * [ ] Verify non-root admin `None` has `sudo` and SSH key-only access
+  * [ ] Complete [[RUN-002_Ubuntu_Base]] (Ubuntu Server baseline & SSH hardening)
+  * [ ] Confirm static IP `192.168.1.122` is active on VLAN `1` (`DMGT`)
+  * [ ] Verify non-root admin `Joker` has `sudo` and SSH key-only access
   * [ ] Confirm Docker Engine and Docker Compose plugin are active
 
+---
 
 ### 3.2 Free Port 53 (`systemd-resolved`)
 Ubuntu Server binds `systemd-resolved` to `127.0.0.53:53` by default. Disable the stub listener so port `:53` is free:
@@ -86,19 +87,18 @@ sudo systemctl restart systemd-resolved
 sudo ss -tulpn | grep :53
 ```
 
-
 ### 3.3 Initial Container Deployment
 
-* **Goal:** Create persistent storage folders and bring up a baseline PI-HOLE container on `192.168.1.120` before applying `.env` or firewall restrictions.
+* **Goal:** Create persistent storage folders and bring up a baseline PI-HOLE container on `192.168.1.122` before applying `.env` or firewall restrictions.
 
 ```bash
 # 1. Create persistent host directories for Pi-hole configs and custom dnsmasq rules
-sudo mkdir -p /opt/pihole/{etc-pihole,etc-dnsmasq.d}
+sudo mkdir -p /opt/pihole/config/{pihole,dnsmasq.d}
 
-# 2. Transfer ownership to your non-root admin user so you can edit configs without root
-sudo chown -R None:None /opt/pihole
+# 2. Transfer ownership to your non-root admin user (and container UID 1000) so Pi-hole can write databases cleanly
+sudo chown -R Joker:Joker /opt/pihole
 
-# 3. Generate a minimal docker-compose.yml bound explicitly to 192.168.1.120
+# 3. Generate a minimal docker-compose.yml bound explicitly to 192.168.1.122
 cat << 'EOF' > /opt/pihole/docker-compose.yml
 services:
   pihole:
@@ -107,18 +107,20 @@ services:
     image: pihole/pihole:2026.12.0
     ports:
       # Bind DNS (TCP/UDP) and WebUI explicitly to host IP so Docker doesn't hijack 0.0.0.0
-      - "192.168.1.120:53:53/tcp"
-      - "192.168.1.120:53:53/udp"
-      - "192.168.1.120:8080:80/tcp"
+      - "192.168.1.122:53:53/tcp"
+      - "192.168.1.122:53:53/udp"
+      - "192.168.1.122:8080:80/tcp"
     environment:
       # Set container timezone for accurate query log timestamps
       TZ: "America/New_York"
       # Temporary bootstrap password (migrated to .env in Step 3.5)
       FTLCONF_webserver_api_password: "password!"
+      # Required for Docker bridge (172.x.x.x), VLANs & Tailscale; perimeter protected via router + firewall (Step 3.6)
+      FTLCONF_dns_listeningMode: "all"
     volumes:
       # Persist Pi-hole database, gravity lists, and custom DNS/dnsmasq configs
-      - "./etc-pihole:/etc/pihole"
-      - "./etc-dnsmasq.d:/etc/dnsmasq.d"
+      - "./config/pihole:/etc/pihole"
+      - "./config/dnsmasq.d:/etc/dnsmasq.d"
     cap_add:
       # Required if enabling DHCP or adjusting network interface/time settings
       - NET_ADMIN
@@ -132,32 +134,29 @@ cd /opt/pihole && docker compose up -d
 docker ps --filter "name=pihole"
 ```
 
-
-
 ### 3.4 WebUI, Persistence & DNS Configuration
 
 * **Goal:** Verify volume persistence, configure upstream DNS resolvers, enable Conditional Forwarding for client visibility, and add local `*.TESTING.cronos.internal` records.
 
 1. **Authenticate to WebUI:**
-   * Open `http://192.168.1.120:8080/admin` and sign in using `password!`.
+   * Open `http://192.168.1.122:8080/admin` and sign in using `password!`.
 2. **Verify Host Persistence:**
-   * Confirm Pi-hole populated its SQLite database (`pihole-FTL.db`) and config files (`pihole.toml`) inside `/opt/pihole/etc-pihole/` on `vm-net`.
+   * Confirm Pi-hole populated its SQLite database (`pihole-FTL.db`) and config files (`pihole.toml`) inside `/opt/pihole/config/pihole/` on `srv-net`.
 3. **Configure Upstream DNS & DNSSEC:**
-   * Navigate to **Settings -> DNS**.
+   * Navigate to **Settings -> DNS** *(toggle **Basic -> Expert** in the top-right header if advanced sections are hidden)*.
    * Select upstream resolvers (e.g., **Quad9 `9.9.9.9` / `149.112.112.112`** or **Cloudflare `1.1.1.1` / `1.0.0.1`**).
-   * Enable **DNSSEC** validation.
+   * Enable **DNSSEC** validation and confirm **Interface settings** shows **Permit all origins** (pre-configured via `FTLCONF_dns_listeningMode=all`).
 4. **Enable Conditional Forwarding (Client Hostname Resolution):**
    * Under **Settings -> DNS -> Conditional Forwarding**, enable forwarding so Pi-hole logs real LAN client IPs/hostnames instead of only showing the router:
-     * **Local network in CIDR notation:** `['192.168.1.0/24']`
+     * **Local network in CIDR notation:** `192.168.1.0/24`
      * **IP address of your DHCP server (router):** `192.168.1.1`
      * **Local domain name:** `TESTING.cronos.internal`
 5. **Add Local DNS Records:**
    * Navigate to **Local DNS -> DNS Records** and map internal service FQDNs:
-     * `dns.TESTING.cronos.internal` -> `192.168.1.120`
+     * `dns.TESTING.cronos.internal` -> `192.168.1.122`
      * *(Add reverse proxy / internal service A-records as deployed)*
 6. **Update Gravity (Blocklists):**
    * Navigate to **Tools -> Update Gravity** and click **Update** to verify outbound list retrieval succeeds.
-
 
 ### 3.5 Secrets Hardening (`.env` Migration)
 
@@ -167,10 +166,14 @@ docker ps --filter "name=pihole"
 # 1. Generate a 24-character random password and write it directly to .env (avoids shell history)
 cat << EOF > /opt/pihole/.env
 TZ=America/New_York
-FTLCONF_webserver_api_password=$(openssl rand -base64 18)
+
+# Generate random password (can save to vaultwarden if set up)
+# FTLCONF_webserver_api_password=$(openssl rand -base64 18)
+FLTCONF_webserver_api_password=password!
+FTLCONF_dns_listeningMode=all
 EOF
 
-# 2. Restrict .env permissions so only the file owner (None) can read or write it
+# 2. Restrict .env permissions so only the file owner (Joker) can read or write it
 chmod 600 /opt/pihole/.env
 
 # 3. Print the generated password once so you can record it offline and log into the WebUI
@@ -188,13 +191,14 @@ services:
     # environment:                                    # Remove after initial install
     #   TZ: "America/New_York"                        # Remove after initial install
     #   FTLCONF_webserver_api_password: "password!"   # Remove after initial install
+    #   FTLCONF_dns_listeningMode: "all"              # Remove after initial install
     ports:
-      - "192.168.1.120:53:53/tcp"
-      - "192.168.1.120:53:53/udp"
-      - "192.168.1.120:8080:80/tcp"
+      - "192.168.1.122:53:53/tcp"
+      - "192.168.1.122:53:53/udp"
+      - "192.168.1.122:8080:80/tcp"
     volumes:
-      - "./etc-pihole:/etc/pihole"
-      - "./etc-dnsmasq.d:/etc/dnsmasq.d"
+      - "./config/pihole:/etc/pihole"
+      - "./config/dnsmasq.d:/etc/dnsmasq.d"
     cap_add:
       - NET_ADMIN
     restart: unless-stopped
@@ -207,25 +211,30 @@ cd /opt/pihole && docker compose up -d --force-recreate
 docker ps --filter "name=pihole" && docker logs --tail 20 pihole
 ```
 
+### 3.6 Network Hardening (Firewall & Ingress Control)
+
+* **Goal:** Lock down ingress—allow DNS queries (`:53`) only from defined internal VLAN subnets and restrict Admin WebUI access (`:8080`) strictly to `DMGT` (`192.168.1.0/24`).
 
 
-### 3.6 Network Hardening (Host Firewall / UFW)
-
-* **Goal:** Lock down host ingress—allow DNS queries (`:53`) only from defined internal VLAN subnets and restrict Admin WebUI access (`:8080`) strictly to `DMGT` (`192.168.1.0/24`).
+#### Option B: Bare-Metal Host (`srv-net`)
+*Without a hypervisor firewall layer, standard `ufw allow` rules are bypassed by Docker's `PREROUTING` NAT chain. Use `ufw route` (`FORWARD` chain) to enforce subnet restrictions on Docker ports (`:53`, `:8080`) alongside standard `ufw` for host SSH (`:22/tcp`).*
 
 ```bash
-# 1. Allow DNS queries (TCP & UDP) from authorized internal subnet(s)
-sudo ufw allow from 192.168.1.0/24 to 192.168.1.120 port 53 proto tcp comment 'Pi-hole DNS TCP'
-sudo ufw allow from 192.168.1.0/24 to 192.168.1.120 port 53 proto udp comment 'Pi-hole DNS UDP'
+# 1. Ensure host SSH (:22/tcp) is restricted to 192.168.1.0/24
+sudo ufw allow from 192.168.1.0/24 to 192.168.1.122 port 22 proto tcp comment 'SSH Management'
 
-# 2. Restrict Pi-hole Admin WebUI access to 192.168.1.0/24
-sudo ufw allow from 192.168.1.0/24 to 192.168.1.120 port 8080 proto tcp comment 'Pi-hole WebUI Admin'
+# 2. Allow forwarded Docker DNS queries (TCP & UDP) from authorized internal subnet(s)
+sudo ufw route allow from 192.168.1.0/24 to 192.168.1.122 port 53 proto tcp comment 'Pi-hole DNS TCP'
+sudo ufw route allow from 192.168.1.0/24 to 192.168.1.122 port 53 proto udp comment 'Pi-hole DNS UDP'
 
-# 3. Reload UFW and verify active numbered rules
+# 3. Restrict forwarded Docker Pi-hole Admin WebUI access to 192.168.1.0/24
+sudo ufw route allow from 192.168.1.0/24 to 192.168.1.122 port 8080 proto tcp comment 'Pi-hole WebUI Admin'
+
+# 4. Reload UFW and verify active numbered rules
 sudo ufw reload && sudo ufw status numbered
-
 ```
----
+
+
 
 ## 4. Persistence & Reboot Resilience Test  
 
@@ -233,46 +242,108 @@ sudo ufw reload && sudo ufw status numbered
 
 ---
 
-## 5. Post-Build Validation Checklist
+## 5. Detailed Step-By-Step: Post-Build Validation Checklist
 
-**vm-net Host Console (`192.168.1.120`):**
+**srv-net Host Console (`192.168.1.122`):**
 ```bash
 docker ps --filter "name=pihole"
   # Expected: Status "Up" and "(healthy)" on image pihole/pihole:2026.12.0
 sudo ss -tulpn | grep -E ":(53|8080)"
-  # Expected: pihole-FTL bound strictly to 192.168.1.120:53 (TCP/UDP) & 192.168.1.120:8080 (TCP) — NOT 0.0.0.0
+  # Expected: pihole-FTL bound strictly to 192.168.1.122:53 (TCP/UDP) & 192.168.1.122:8080 (TCP) — NOT 0.0.0.0
 stat -c "%a %U:%G %n" /opt/pihole/.env
-  # Expected: 600 None:None /opt/pihole/.env
+  # Expected: 600 Joker:Joker /opt/pihole/.env
 grep -c "password!" /opt/pihole/docker-compose.yml
   # Expected: 0 (confirms temporary bootstrap secret was removed)
 sudo ufw status numbered
-  # Expected: Status: active (53/tcp+udp ALLOW from 192.168.1.0/24; 8080/tcp ALLOW strictly from 192.168.1.0/24)
-dig @192.168.1.120 -p 53 quad9.net +short
+  # Expected: Status: active (22/tcp ALLOW IN from 192.168.1.0/24; 53/tcp+udp ALLOW FWD from 192.168.1.0/24; 8080/tcp ALLOW FWD from 192.168.1.0/24)
+docker exec pihole dig @127.0.0.1 -p 53 quad9.net +short
   # Expected: Valid external IP returned (confirms upstream DNS & DNSSEC working)
-dig @192.168.1.120 -p 53 doubleclick.net +short
+docker exec pihole dig @127.0.0.1 -p 53 doubleclick.net +short
   # Expected: 0.0.0.0 (confirms Gravity ad-blocking sinkhole active)
-dig @192.168.1.120 -p 53 dns.TESTING.cronos.internal +short
-  # Expected: 192.168.1.120 (confirms local internal DNS record resolution)
+docker exec pihole dig @127.0.0.1 -p 53 dns.TESTING.cronos.internal +short
+  # Expected: 192.168.1.122 (confirms local internal DNS record resolution)
+sudo baseline.sh pi
+  # Expected: Generates /var/log/baseline/srv-net-base-YYYY-MM-DD-pi.md (mode 600)
 ```
 
 **Management Workstation (`DMGT` — `192.168.1.0/24`):**
 ```bash
-dig @192.168.1.120 -p 53 quad9.net +short
-  # Expected: Valid external IP returned (confirms LAN DNS ingress through UFW)
-curl -I -s http://192.168.1.120:8080/admin/ | head -n 1
+dig @192.168.1.122 -p 53 quad9.net +short
+  # Expected: Valid external IP returned (confirms LAN DNS ingress through firewall)
+curl -I -s http://192.168.1.122:8080/admin/ | head -n 1
   # Expected: HTTP/1.1 200 OK or 302 Found (confirms WebUI reachable from MGMT VLAN)
 ```
 
 * [ ] Export initial Pi-hole **Teleporter** backup archive (`Settings -> Teleporter`) and store offline
-* [ ] Backup `/opt/pihole/docker-compose.yml` & `/opt/pihole/etc-dnsmasq.d/`
-* [ ] Record and update `GRC-000` & `[[WS-002_Edge_Services]]` with active service IP (`192.168.1.120`) and version (`2026.12.0`)
+* [ ] Backup `/opt/pihole/docker-compose.yml` & `/opt/pihole/config/`
+* [ ] Record and update `GRC-000` & `[[WS-002_Edge_Services]]` with active service IP (`192.168.1.122`) and version (`2026.12.0`)
 
 ---
 
-## 6. Remediation Playbooks
+## 6. Live Network Cutover & Client Verification
+
+*Safe phased cutover: verify single-client resolution first before promoting `192.168.1.122` network-wide via router DHCP.*
+
+
+### 6.1 Single-Client Canary Test (Workstation Static DNS)
+*Temporarily override your workstation's Primary DNS to `192.168.1.122` (leaving Secondary DNS blank so the OS cannot silently fall back) and verify resolution:*
+
+1. **Windows Workstation:**
+    * *GUI:* **Settings -> Network & internet -> Ethernet/Wi-Fi -> DNS server assignment** 
+      * **Edit -> Manual -> IPv4 On -> Preferred DNS:** `192.168.1.122`
+    * *PowerShell (Admin):*
+     ```powershell
+     Set-DnsClientServerAddress -InterfaceAlias "Ethernet" -ServerAddresses "192.168.1.122"
+     ipconfig /flushdns
+     nslookup dns.TESTING.cronos.internal
+     nslookup quad9.net
+     ```
+2. **Linux Workstation (`nmcli`):**
+   ```bash
+   # Replace <connection-name> with active profile from `nmcli con show --active`
+   sudo nmcli con mod "<connection-name>" ipv4.dns "192.168.1.122" ipv4.ignore-auto-dns yes
+   sudo nmcli con up "<connection-name>"
+   sudo resolvectl flush-caches
+   dig dns.TESTING.cronos.internal +short
+   dig quad9.net +short
+   ```
+3. **Verify Client Visibility:**
+   * Confirm the test queries appear in the Pi-hole WebUI (**Query Log**) tagged with your workstation's IP/hostname (verifies **Conditional Forwarding**).
+
+### 6.2 Network-Wide DHCP Cutover (`192.168.1.1`)
+1. Log into your router/DHCP server (`192.168.1.1`) and navigate to **LAN / DHCP Settings**.
+2. Set **Primary DNS** to `192.168.1.122`.
+3. *(Optional)* Configure an outbound DNS redirect / NAT rule on `192.168.1.1` forcing all LAN port `:53` traffic (except from `192.168.1.122`) to `192.168.1.122` so devices with hardcoded DNS (`8.8.8.8`) cannot bypass Pi-hole.
+4. Renew the DHCP lease on a test client and confirm `192.168.1.122` is assigned automatically:
+  * **Windows PowerShell:**
+  ```powershell
+  ipconfig /release && ipconfig /renew
+  ipconfig /all | Select-String "DNS Servers"
+  ```
+  * **Linux Terminal:**
+  ```bash
+  sudo nmcli con up "<connection-name>"
+  resolvectl status | grep "DNS Servers"
+  ```
+
+### 6.3 End-to-End Ad-Blocking Verification
+1. Open a browser on a DHCP-assigned client and visit an ad-heavy test site (e.g., `d3ward.github.io/toolz/adblock.html` or a standard news site).
+2. Confirm banner/tracker elements fail to render and blocked queries (`Blocked (gravity)`) increment in the Pi-hole WebUI dashboard.
+3. Revert your management workstation's static DNS override back to **Automatic (DHCP)**:
+  * **Windows PowerShell (Admin):**
+  ```powershell
+  Set-DnsClientServerAddress -InterfaceAlias "Ethernet" -ResetServerAddresses
+  ```
+  * **Linux Terminal:**
+  ```bash
+  sudo nmcli con mod "<connection-name>" ipv4.dns "" ipv4.ignore-auto-dns no
+  sudo nmcli con up "<connection-name>"
+  ```
+
+## 7. Remediation Playbooks
 
 * **Scenario A — Pi-hole Container Unresponsive / DNS Resolution Failure:**
-  1. Inspect container status and recent FTL logs on `vm-net` (`192.168.1.120`):
+  1. Inspect container status and recent FTL logs on `srv-net` (`192.168.1.122`):
      ```bash
      # Check container health and inspect last 30 log lines for FTL/config errors
      docker ps -a --filter "name=pihole" && docker logs --tail 30 pihole
@@ -310,248 +381,22 @@ curl -I -s http://192.168.1.120:8080/admin/ | head -n 1
      # Test external and internal DNS resolution against failover resolver
      dig @192.168.3.120 quad9.net +short
      ```
-  2. If primary (`192.168.1.120`) will remain offline beyond RTO (`30m`), promote failover resolver (`192.168.3.120`) to Primary DNS in router DHCP settings (`192.168.1.1`) until `vm-net` is restored.
+  2. If primary (`192.168.1.122`) will remain offline beyond RTO (`30m`), promote failover resolver (`192.168.3.120`) to Primary DNS in router DHCP settings (`192.168.1.1`) until `srv-net` is restored.
 
 ---
 
 
 
-## 7. Change & Audit Log
+## 8. Change & Audit Log
 
 *Tracks post-implementation changes, periodic reviews, and DR restore tests.*
 
 | Date | Version | Change / Audit Summary | Backup Verified? |
 | :--- | :--- | :--- | :---: |
+| 2027-01-01 | `1.1.0` | Verified runbook | Yes |
 | 2026-12-03 | `1.0.0` | Initial runbook drafted post-`WS-001` validation | No |
 
 ---
-<p align="center"><strong>— END OF QUICK RUNBOOK // REFERENCE & WALKTHROUGH BELOW —</strong></p>
+<p align="center"><strong>— END OF QUICK RUNBOOK  —</strong></p>
 
 ---
-
-## 8. Detailed Step-By-Step: Proxmox Installation
-
-### 8.1 Health Verification 
-
-### 8.2 Installer Wizard Settings 
-
-### Step 8.3 System Updates
-*Run via local console or initial SSH {admin-user} immediately after first boot:*
-
-```bash
-# Download update package lists (if any)
-sudo apt update
-
-# VM only - install the qemu agent for Proxmox VE, start the daemon
-sudo apt install -y qemu-guest-agent
-sudo systemctl enable --now qemu-guest-agent
-##
-
-# Install automatic security update daemon
-sudo apt install -y unattended-upgrades
-
-# Enable automatic security updates non-interactively (writes /etc/apt/apt.conf.d/20auto-upgrades)
-sudo DEBIAN_FRONTEND=noninteractive dpkg-reconfigure -plow unattended-upgrades
-
-
-# Upgrade the system and set timezone
-sudo apt full-upgrade -y
-sudo timedatectl set-timezone {timezone}
-
-## Cap Ubuntu systemd journal logs (max 200MB total) - prevents large log files
-
-# Create config directory for systemd logs 
-sudo mkdir -p /etc/systemd/journald.conf.d
-# Creates file, and writes the following lines into that file
-sudo tee /etc/systemd/journald.conf.d/00-size-limit.conf > /dev/null << 'EOF'
-[Journal]
-SystemMaxUse=200M
-EOF
-# Restart the daemon
-sudo systemctl restart systemd-journald
-```
-
-### 8.4 Additional Non-Root Admin 
-> **Note:** Install wizard already created non-root admin. Only do this for multiple users.
-```bash 
-# Creates new user
-sudo adduser {admin-user}
-# Adds user to Sudo Group (now has admin privileges)
-sudo usermod -aG sudo {admin-user} 
-
-# VALIDATE {admin-user}
-ssh {admin-user}@192.168.{vlan}.Y
-whoami && sudo whoami      # Expected: {admin-user} | root
-```
-
-### 8.5 SSH Harden 
-> **Close all shell instances, and log back in as {admin-user}**
-
-**Create Key-Pair:** This is the device you plan to SSH from. (***DO NOT** generate key pair on this Ubuntu*)
-**Linux Workstation:**
-```bash
-# Create a dedicated key for management device - id_ed25519_{ID} 
-ssh-keygen -t ed25519 -f ~/.ssh/id_ed25519_{id} -C "user@{id}"
-# Copy public key to Ubuntu Server 
-ssh-copy-id -i ~/.ssh/id_ed25519_{id}.pub {admin-user}@192.168.{vlan}.Y
-
-### SSH Short Hand
-
-# Append host configuration to ~/.ssh/config
-cat << 'EOF' >> ~/.ssh/config
-
-Host {id}
-    HostName 192.168.{vlan}.Y
-    User {admin-user}
-    IdentityFile ~/.ssh/id_ed25519_{id}
-    IdentitiesOnly yes
-EOF
-
-# Enforce required permissions
-chmod 600 ~/.ssh/config
-```
-**Windows Workstation:**
-```powershell
-# Create a dedicated key for management device - id_ed25519_{ID} 
-ssh-keygen -t ed25519 -f ~/.ssh/id_ed25519_{id} -C "user@{id}"
-# Copy public key to Ubuntu Server 
-Get-Content ~/.ssh/id_ed25519_{id}.pub | ssh {admin-user}@192.168.{vlan}.Y `
-"mkdir -p ~/.ssh && chmod 700 ~/.ssh && cat >> ~/.ssh/authorized_keys && chmod 600 ~/.ssh/authorized_keys"
-
-### SSH Short Hand
-
-# Ensure ~/.ssh directory exists and append config
-New-Item -ItemType Directory -Force -Path ~/.ssh | Out-Null
-Add-Content -Path ~/.ssh/config -Value @"
-
-Host {id}
-    HostName 192.168.{vlan}.Y
-    User {admin-user}
-    IdentityFile ~/.ssh/id_ed25519_{id}
-    IdentitiesOnly yes
-"@
-```
-
-**Validate SSH:**
-```bash
-# From linux terminal or windows powershell 
-ssh -i ~/.ssh/id_ed25519_{id} {admin-user}@192.168.{vlan}.Y
-
-# Shorthand
-ssh {id}
-
-# Expected: Prompt for passphrase
-``` 
-
-**Re-configure `sshd_config`:**
-```bash 
-# login as {admin-user} on Ubuntu Server
-# Create high-priority SSH hardening drop-in config
-sudo tee /etc/ssh/sshd_config.d/00-hardening.conf > /dev/null << 'EOF'
-PermitRootLogin no
-PasswordAuthentication no
-PubkeyAuthentication yes
-MaxAuthTries 3
-EOF
-sudo sshd -t                                            # Validate syntax
-sudo systemctl reload ssh                               # Reload ssh w/o dropping active session
-```
-
-### 8.6 Native Firewall `ufw`
-> **Note:** `Docker` runs in front of `ufw`, so rules in `ufw` will not apply to `Docker`.  
-> Explicit `ufw` rules are evaluated **top-to-bottom (first match wins)**, while `default` policies act as the final catch-all fallback if no explicit rule matches.
-
-```bash
-# Deny any request into the system
-sudo ufw default deny incoming
-# Allow any request out of the system
-sudo ufw default allow outgoing
-# Allow NETWORK to anything on PORT 22 TCP
-sudo ufw allow from 192.168.{vlan}.0/24 to any port 22 proto tcp
-# Force Start 
-sudo ufw --force enable 
-```
-
-### 8.7. Configure Docker Container
-
-```bash
-# 1. Install prerequisites and add Docker's official GPG key
-# Update package lists, then install SSL certificates (for HTTPS) and curl (to download files)
-sudo apt update && sudo apt install -y ca-certificates curl
-# Create the directory where apt stores trusted repository signing keys (0755 = owner rwx, others rx)
-sudo install -m 0755 -d /etc/apt/keyrings
-# Download Docker's public GPG key silently (-sS), following redirects (-L), and save (-o) as docker.asc
-sudo curl -fsSL https://docker.com -o /etc/apt/keyrings/docker.asc
-# Make the GPG key readable by all users (a+r) so apt can verify package signatures
-sudo chmod a+r /etc/apt/keyrings/docker.asc
-
-# 2. Add Docker repository to Apt sources
-# Build the repo line dynamically using CPU architecture (amd64/arm64), the GPG key path, and Ubuntu codename (e.g., noble), then write it to docker.list
-echo "deb [arch=$(dpkg --print-architecture) signed-by=/etc/apt/keyrings/docker.asc] https://docker.com $(. /etc/os-release && echo "$VERSION_CODENAME") stable" | \
-  sudo tee /etc/apt/sources.list.d/docker.list > /dev/null
-
-# 3. Install Docker Engine, CLI, and Compose plugin
-# Refresh apt so it reads the new Docker repo, then install the engine, CLI, containerd runtime, Buildx, and Compose v2
-sudo apt update && sudo apt install -y docker-ce docker-ce-cli containerd.io docker-buildx-plugin docker-compose-plugin
-
-# 4. Cap Docker container logs (max 30MB per container: 3 files x 10MB)
-# Write JSON config forcing containers to rotate logs at 10MB and keep at most 3 rotated files
-sudo tee /etc/docker/daemon.json > /dev/null << 'EOF'
-{
-  "log-driver": "json-file",
-  "log-opts": {
-    "max-size": "10m",
-    "max-file": "3"
-  }
-}
-EOF
-# Restart Docker daemon so the new logging limits take effect
-sudo systemctl restart docker
-
-# 5. Grant non-root admin user access to Docker (requires re-login to take effect)
-# Append (-a) the "docker" group (-G) to your admin user so you can run docker commands without sudo
-sudo usermod -aG docker {admin-user}
-
-```
-
----
-
-## 9. Detailed Step-By-Step: Smoke Test
-
-* **System Reboot:** In Proxmox VE (or node itself), reboot the system. Confirm persistence by completing **Section 10**.
-
-## 10. Detailed Step-By-Step: Post-Build Validation Checklist
-
-**Ubuntu WebUI / Terminal Console:**
-```bash
-ip -br a && ping -c 2 8.8.8.8
-  # Expected: Static IP on interface & 0% packet loss
-sudo ufw status
-  # Expected: Status: active (22/tcp ALLOW IN from 192.168.{vlan}.0/24)
-sudo sshd -T | grep -E "permitrootlogin|passwordauthentication"
-  # Expected: both set to "no"
-systemctl is-active ssh docker ufw unattended-upgrades qemu-guest-agent
-  # Expected: active (omit qemu-guest-agent on Bare Metal)
-sudo ss -tulpn
-  # Audit listening ports (sshd :22/tcp only; no exposed Docker ports)
-docker run --rm hello-world
-  # Expected: "Hello from Docker!" (confirms runtime, DNS & non-root group)docker info --format '{{.LoggingDriver}}'# Expected: json-file (verifies /etc/docker/daemon.json loaded without syntax errors)
-journalctl --disk-usage
-  # Expected: Archived and active journals take up <= 200.0M
-lsb_release -ds && uname -r
-  # Record exact Ubuntu release & kernel version in WS-002
-```
-
-**Windows / Linux Terminal:**
-```bash
-ssh -i ~/.ssh/id_ed25519_{id} -o PubkeyAuthentication=no {admin-user}@192.168.{vlan}.Y
-  # Expected: Permission Denied
-ssh -i ~/.ssh/id_ed25519_{id} -o PubkeyAuthentication=no root@192.168.{vlan}.Y
-  # Expected: Permission Denied
-ssh -i ~/.ssh/id_ed25519_{id} {admin-user}@192.168.{vlan}.Y
-  # Expected: Key Passphrase Prompt (NOT user password)
-```
-
-
-* [ ] Create Backup of host configs: `/etc/ssh/sshd_config.d/00-hardening.conf`, `/etc/netplan/`, `/etc/docker/daemon.json`, & `/etc/systemd/journald.conf.d/00-size-limit.conf`
-* [ ] Record and update `GRC-000` & `WS-002`

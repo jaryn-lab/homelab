@@ -1,0 +1,23 @@
+# ==============================================================================
+# DEMONSTRATIVE TEMPLATE ONLY (docker-compose.yml.example)
+# Contains sanitized placeholder IPs and versions — no live secrets or topology.
+# Copy to `docker-compose.yml` (`cp docker-compose.yml.example docker-compose.yml`)
+# and update host IP / pinned release tag before starting the stack.
+# ==============================================================================
+
+services:
+  pihole:
+    container_name: pihole
+    image: pihole/pihole:latest
+    env_file:
+      - .env
+    ports:
+      - "192.168.1.120:53:53/tcp"
+      - "192.168.1.120:53:53/udp"
+      - "192.168.1.120:8080:80/tcp"
+    volumes:
+      - "./config/pihole:/etc/pihole"
+      - "./config/dnsmasq.d:/etc/dnsmasq.d"
+    cap_add:
+      - NET_ADMIN
+    restart: unless-stopped

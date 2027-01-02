@@ -71,9 +71,9 @@ homelab/
 │   ├── Ansible/
 │   │   └── .gitkeep
 │   ├── Baseline/
-│   │   ├── base-vm-test-2027-01-01-init.md.example
 │   │   ├── baseline.sh
-│   │   └── README.md
+│   │   ├── README.md
+│   │   └── vm-test-base-2027-01-01-init.md.example
 │   └── GRC_Doc_Build/
 │       ├── GRC_Build_Pub_Docs.py
 │       ├── GRC_Export_Var.py
@@ -96,6 +96,8 @@ homelab/
 │   │       │   ├── npm/
 │   │       │   │   └── RUN-004_npm.md
 │   │       │   ├── pihole/
+│   │       │   │   ├── .env.example
+│   │       │   │   ├── docker-compose.yml.example
 │   │       │   │   └── RUN-003_pihole.md
 │   │       │   ├── tailscale/
 │   │       │   │   └── RUN-006_tailscale.md
