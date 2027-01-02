@@ -28,13 +28,13 @@ RAW_TAG="${1:-}"
 CLEAN_TAG=$(echo "${RAW_TAG}" | tr -cd '[:alnum:]-_')
 
 if [[ -n "${CLEAN_TAG}" ]]; then
-  OUT_FILE="${OUT_DIR}/base-${HOSTNAME_STR}-${DATE_STR}-${CLEAN_TAG}.md"
+  OUT_FILE="${OUT_DIR}/${HOSTNAME_STR}-base-${DATE_STR}-${CLEAN_TAG}.md"
 else
-  OUT_FILE="${OUT_DIR}/base-${HOSTNAME_STR}-${DATE_STR}.md"
+  OUT_FILE="${OUT_DIR}/${HOSTNAME_STR}-base-${DATE_STR}.md"
 fi
 
 # Find the most recent previous baseline (excluding the target file if overwriting)
-PREV_FILE=$(find "${OUT_DIR}" -maxdepth 1 -type f -name "base-${HOSTNAME_STR}-*.md" ! -path "${OUT_FILE}" -printf "%T@ %p\n" 2>/dev/null | sort -n | tail -n 1 | cut -d' ' -f2- || true)
+PREV_FILE=$(find "${OUT_DIR}" -maxdepth 1 -type f -name "${HOSTNAME_STR}-base-*.md" ! -path "${OUT_FILE}" -printf "%T@ %p\n" 2>/dev/null | sort -n | tail -n 1 | cut -d' ' -f2- || true)
 
 VIRT_TYPE=$(systemd-detect-virt 2>/dev/null || true)
 

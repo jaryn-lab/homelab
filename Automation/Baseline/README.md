@@ -7,8 +7,8 @@ A read-only, capability-based system audit script that captures point-in-time ho
 ## Directory Contents
 
 - `baseline.sh` — Audit script deployed to `/usr/local/sbin/baseline.sh` (`root:root`, mode `750`).
-- `base-vm-test-2027-01-01-init.md.example` — Sanitized sample output from an Ubuntu VM guest.
-- `base-lxc-test-2027-01-01-init.md.example` — Sanitized sample output from an LXC guest *(planned)*.
+- `vm-test-base-2027-01-01-init.md.example` — Sanitized sample output from an Ubuntu VM guest.
+- `lxc-test-base-2027-01-01-init.md.example` — Sanitized sample output from an LXC guest *(planned)*.
 
 ## What It Captures
 
@@ -31,4 +31,4 @@ sudo baseline.sh init
 sudo baseline.sh
 ```
 
-*All generated reports are saved to `/var/log/baseline/base-<hostname>-YYYY-MM-DD[-<tag>].md` with mode `600` and are excluded from Git version control.*
+*All generated reports are saved to `/var/log/baseline/<hostname>-base-YYYY-MM-DD[-<tag>].md` with mode `600` and are excluded from Git version control.*
